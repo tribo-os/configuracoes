@@ -1,8 +1,8 @@
 export async function mount(root,{locale,title,esc}){
   const [output,input,volume,mute,missing,disconnected,failed,refresh]=({
-    pt:['Saída padrão','Entrada padrão','Volume','Silenciar','Nenhum dispositivo','Desconectado','Não foi possível ajustar o áudio','Atualizar dispositivos'],
-    en:['Default output','Default input','Volume','Mute','No device','Disconnected','Audio change failed','Refresh devices'],
-    es:['Salida predeterminada','Entrada predeterminada','Volumen','Silenciar','Sin dispositivos','Desconectado','No se pudo ajustar el audio','Actualizar dispositivos']
+    pt:['Saída padrão','Entrada padrão','Volume','Silenciar','Nenhum dispositivo','Sinal não confirmado','Não foi possível ajustar o áudio','Atualizar dispositivos'],
+    en:['Default output','Default input','Volume','Mute','No device','Signal unconfirmed','Audio change failed','Refresh devices'],
+    es:['Salida predeterminada','Entrada predeterminada','Volumen','Silenciar','Sin dispositivos','Señal sin confirmar','No se pudo ajustar el audio','Actualizar dispositivos']
   })[locale];
   root.innerHTML=`<header class="section-heading"><h1>${esc(title)}</h1></header>
     <div class="preference-column sound-controls"></div><button class="paje-btn paje-btn-secondary">${refresh}</button><output role="status"></output>`;
@@ -34,12 +34,11 @@ export async function mount(root,{locale,title,esc}){
         if(!current)select.add(new Option(missing,'',true,true));
         for(const device of group){
           const option=new Option(device.label+(device.connected===false?' · '+disconnected:''),device.name,false,device.default);
-          option.disabled=device.connected===false;
           select.add(option);
         }
         select.disabled=!group.length;
         select.onchange=()=>select.value&&update({kind,name:select.value,default:true});
-        if(!current||current.connected===false)continue;
+        if(!current)continue;
         const controls=document.createElement('div');
         controls.innerHTML=`<label class="setting-row">${volume}<input type="range" min="0" max="100"><strong></strong></label>
           <label class="setting-row">${mute}<input class="toggle" type="checkbox" role="switch"></label>`;
