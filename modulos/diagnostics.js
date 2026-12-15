@@ -36,7 +36,7 @@
   const source=dialog.querySelector('select'),pre=dialog.querySelector('pre');
   const [pause,close]=dialog.querySelectorAll('button');
   const info=dialog.querySelector('output');
-  for(const key of ['Console','EventBus','API','Firefox','Xorg','FreeBSD'])source.add(new Option(key,key));
+  for(const key of ['Tribo','Console','EventBus','API','Firefox','Xorg','FreeBSD'])source.add(new Option(key,key));
   let timer,paused=false,sequence=0;
   const words=()=>({
     en:['Diagnostics','Pause','Resume','Close','No recent events','Settings console','Updated'],
@@ -60,7 +60,7 @@
       const data=await response.json();
       if(run!==sequence)return;
       const bus=(parent.triboBusErrors||[]).map(e=>new Date(e.time).toLocaleTimeString()+'  '+scrub(e.event)+' · '+scrub(e.message));
-      const lines=source.value==='Console'?recent:source.value==='EventBus'?bus:data[source.value];
+      const lines=source.value==='Console'?recent:source.value==='EventBus'?bus:data[source.value] || [];
       const bottom=pre.scrollHeight-pre.clientHeight-pre.scrollTop<16;
       pre.textContent=lines.join('\n')||words()[4];
       if(bottom)pre.scrollTop=pre.scrollHeight;
