@@ -89,14 +89,14 @@ async function render(){
   $('#back').disabled=!history.length;
   navToggle.setAttribute('aria-label',t('title'));
   $('#breadcrumb').textContent=module?title(module):t(id==='quick'?'quick':'newUser');
-  if(['about','sound'].includes(id)){
+  if(['about','sound','network','mouse','keyboard','datetime'].includes(id)){
     content.textContent='…';
     try{
-      const page=await import('./modulos/'+id+'-panel.js');
+      const page=await import(['about','sound'].includes(id)?'./modulos/'+id+'-panel.js':'./modulos/controls.js');
       if(version!==generation)return;
       const root=document.createElement('section');
       content.replaceChildren(root);
-      await page.mount(root,{locale,title:title(module),esc});
+      await page.mount(root,{id,locale,title:title(module),esc});
     }catch(error){
       if(version===generation)content.textContent=t('failed')+' · '+error.message;
     }

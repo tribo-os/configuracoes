@@ -74,3 +74,19 @@ tribo-monitor fieldset{display:grid;gap:.8rem;max-width:32rem;padding:1rem;borde
 #content .sound-controls input[type=range]{accent-color:var(--paje-color-primary);min-width:0;max-width:45%}
 #content .sound-controls select{min-width:0;max-width:100%}
 #content .sound-controls .panel{min-width:0}
+
+.os-controls [data-sections]{display:grid;gap:1rem}
+.os-controls .setting-row{flex-wrap:wrap;gap:.5rem;overflow-wrap:anywhere}
+.os-controls .setting-row strong{max-width:100%}
+.os-controls .setting-row .paje-input{max-width:min(100%,19rem)}
+.os-controls input[type=range]{accent-color:var(--paje-color-primary)}
+.os-controls .panel button,.os-controls output{margin-top:.75rem}
+.os-controls output{display:block}
+.diagnostics{width:min(58rem,94vw);height:min(38rem,85vh);padding:1rem;color:inherit;background:var(--paje-color-surface,#202020);border:1px solid var(--paje-color-border);border-radius:var(--paje-radius-md)}
+.diagnostics[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:.75rem}
+.diagnostics::backdrop{background:#0009}
+.diagnostics header{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.diagnostics header strong{margin-right:auto}
+.diagnostics select{width:auto}
+.diagnostics pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:.75rem;background:#0004;font:13px/1.55 monospace;user-select:text}
+.diagnostics output{font-size:.8rem}
