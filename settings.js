@@ -112,12 +112,11 @@ async function render(){
   }
   if(!['users','create-user','lock','energy'].includes(id)){
     content.innerHTML=id==='quick'?quick():moduleBody(module);
-    if(['desktop','region','dock','themes'].includes(id)){
-      const button=document.createElement('button');
-      button.className='paje-btn paje-btn-primary';
-      button.textContent=['Abrir controles do Tribo','Open Tribo controls','Abrir controles de Tribo'][index()];
-      button.onclick=()=>parent.postMessage({type:'paje:settings-controls',section:id},location.origin);
-      content.append(button);
+    if(['desktop','region','dock','themes','wallpaper'].includes(id)){
+      content.innerHTML='<header class="section-heading"><h1 id="desktop-section-title">'+esc(title(module))+'</h1></header><div id="desktop-control" data-section="'+id+'"></div>';
+      const host=$('#desktop-control');
+      host.textContent=['Abra pelo desktop Tribo atualizado','Open from the updated Tribo desktop','Abra desde el escritorio Tribo actualizado'][index()];
+      parent.postMessage({type:'paje:settings-controls',section:id},location.origin);
     }
     return;
   }
@@ -200,6 +199,7 @@ $('#content').onclick=event=>{const button=event.target.closest('[data-route]');
 
 window.addEventListener('message',event=>{
   if(event.source!==parent||event.origin!==location.origin)return;
+  if(event.data.type==='tribo:section' && event.data.section==='dock')return navigate('dock');
   if(event.data.type==='paje:tema')document.documentElement.dataset.theme=event.data.theme;
   const lang=(event.data.locale||event.data.lang||'').slice(0,2);
   if(['pt','en','es'].includes(lang)&&locale!==lang)language(lang);
@@ -208,3 +208,5 @@ const start=location.hash.slice(1);
 if(byId.has(start)){current=start;openGroup=byId.get(start).group}
 language((localStorage.getItem('saciLocale')||'pt').slice(0,2));
 parent.postMessage({type:'paje:locale-request'},location.origin);
+
+parent.postMessage({type:'paje:settings-controls',section:'ready'},location.origin);
