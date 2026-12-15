@@ -89,6 +89,19 @@ async function render(){
   $('#back').disabled=!history.length;
   navToggle.setAttribute('aria-label',t('title'));
   $('#breadcrumb').textContent=module?title(module):t(id==='quick'?'quick':'newUser');
+  if(['about','sound'].includes(id)){
+    content.textContent='…';
+    try{
+      const page=await import('./modulos/'+id+'-panel.js');
+      if(version!==generation)return;
+      const root=document.createElement('section');
+      content.replaceChildren(root);
+      await page.mount(root,{locale,title:title(module),esc});
+    }catch(error){
+      if(version===generation)content.textContent=t('failed')+' · '+error.message;
+    }
+    return;
+  }
   if(id==='display'){
     const panel=document.createElement('tribo-monitor');
     content.innerHTML='<header class="section-heading"><h1>'+esc(title(module))+'</h1></header>';
