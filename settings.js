@@ -93,10 +93,10 @@ async function render(){
   $('#back').disabled=!history.length;
   navToggle.setAttribute('aria-label',t('title'));
   $('#breadcrumb').textContent=module?title(module):t(id==='quick'?'quick':'newUser');
-  if(['about','sound','fonts','themes','network','mouse','keyboard','datetime'].includes(id)){
+  if(['defaults','about','sound','fonts','themes','network','mouse','keyboard','datetime'].includes(id)){
     content.textContent='…';
     try{
-      const page=await import(['about','sound','fonts','themes'].includes(id)?'./modulos/'+id+'-panel.js':'./modulos/controls.js');
+      const page=await import(['defaults','about','sound','fonts','themes'].includes(id)?'./modulos/'+id+'-panel.js':'./modulos/controls.js');
       if(version!==generation)return;
       const root=document.createElement('section');
       content.replaceChildren(root);
