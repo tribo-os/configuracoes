@@ -1,3 +1,4 @@
+import {loadTor,torAction,wizard} from './onion.js'
 // Somente metadados públicos ficam em memória. Senhas existem apenas durante a operação.
 const kinds = (s,k) => (s.vault || []).filter(x=>x.kind===k)
 const password = (id,label) => '<label>'+label+'<input type="password" autocomplete="new-password" id="'+id+'" maxlength="256"></label>'
@@ -8,6 +9,12 @@ const download = (text,name)=>{
  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
 export async function load(c){
+ if(c.current==='node'){
+  await loadTor(c)
+  c.s.node=await c.api('/darknode')
+  c.s.vault=await c.api('/keys')
+  return
+ }
  if(c.current!=='key')return
  c.s.vault=await c.api('/keys')
  c.s.site=await c.api('/keys/site').catch(()=>null)
@@ -37,17 +44,30 @@ function sites(c){
 }
 function keys(c){
  const {s,tab,tabs,hero,btn,box,row,title,encode,link}=c
- const head=tabs('SSH','Sites','PFX','Autoridades','DarkNode')
+ const head=tabs('SSH','Sites','PFX','Autoridades')
  if(tab===0)return head+ssh(c)
  if(tab===1)return head+sites(c)
  if(tab===2)return head+hero('key','Certificados pessoais','Workspace / Certificados · .pfx e .p12',btn('Importar PFX','pick',true))+title('Identidades importadas')+box(kinds(s,'pfx').map(x=>row(encode(x.name),encode(x.metadata.subject),btn('Detalhes','details:'+x.id)+btn('Remover','remove:'+x.id))).join('')||row('Nenhuma identidade importada',''))
- if(tab===4)return head+hero('node','Identidade do DarkNode','A emissão requer domínio confirmado pelo serviço do nó.',link('Abrir DarkNode','node'))+box(row('Autoridades certificadoras','Gerenciar raiz e intermediárias',link('Gerenciar','key',3)))
  return head+c.tools(btn('Criar autoridade','ca',true),btn('Emitir certificado','issue'))+
  title('Cadeias certificadoras')+box(kinds(s,'ca').map(x=>row(encode(x.name),encode(x.metadata.issuer)+' · '+x.metadata.algorithm+' · '+x.metadata.signature,btn('Detalhes','details:'+x.id)+btn('Emitir','issue:'+x.id))).join('')||row('Nenhuma autoridade','Crie primeiro uma raiz privada.'))+
  title('Certificados emitidos')+box(kinds(s,'certificate').map(x=>row(encode(x.name),x.metadata.use+' · '+x.metadata.algorithm+' · '+x.metadata.signature,btn('Detalhes','details:'+x.id)+btn('Reemitir','renew:'+x.id))).join('')||row('Sem emissões',''))
 }
 function node(c){
- return c.tabs('Nó privado','Serviço local','Ambiente')+c.hero('node',['DarkNode','Servidor privado','Ambiente'][c.tab],['Nenhum domínio confirmado.','O serviço local não está integrado.','Runtime não configurado.'][c.tab],c.link('Identidades','key',4))
+ const {s,box,row,btn,link,encode,note}=c
+ const n=s.node
+ const tabs=c.tabs('Meus nós','Diagnóstico TLS','Ambiente')
+ if(c.tab===0)return tabs+wizard(c)
+ const head=tabs+
+  c.hero('node','DarkNode',n.port?'Em execução · '+n.protocol:'Teste local · parado',link('Autoridades','key',3))
+ const domain=encode(n.domain)
+ if(c.tab===2)return head+box(row('Transporte','HTTPS · TLS 1.3'),row('Alcance','Somente este computador'),row('Identidade','Nome reservado para testes, salvo por conta.'))+note('Este diagnóstico TLS é independente da publicação Tor.')
+ if(!n.domain)return head+box(row('Primeiro acesso','Reserve um nome local antes de emitir o certificado.',btn('Criar identidade','nodeIdentity',true)))
+ if(c.tab===1&&n.port)return head+box(row('Nome TLS',domain),row('Endereço local',n.port?'127.0.0.1 · porta '+n.port:'Parado'),row('Verificação','GET /health · nome e cadeia conferidos ao iniciar',btn('Parar teste','nodeStop')))+note('O serviço para ao encerrar o processo da API.')
+ const certs=kinds(s,'certificate').filter(x=>x.name===n.domain&&x.metadata.use==='Site TLS')
+ return head+box(row('Nome de teste',domain,n.port?btn('Parar nó','nodeStop'):btn('Emitir certificado','nodeIssue',true)))+
+  (n.port?box(row('Porta local',String(n.port)),row('SHA-256',n.fingerprint.match(/.{1,16}/g).join(' '))):
+   box(certs.map(x=>row('Certificado · '+encode(x.metadata.serial.slice(-8)),encode(x.metadata.issuer)+' · '+x.metadata.expires.slice(0,10),btn('Iniciar e testar','nodeStart:'+x.id))).join('')||row('Aguardando emissão','Crie uma raiz e uma intermediária em Autoridades e emita o certificado para o nome acima.')))+
+  note('O endereço .test é local. A chave privada permanece cifrada no cofre.')
 }
 export const pages={key:keys,node}
 function secret(c,id){
@@ -61,23 +81,26 @@ function issuerMenu(ca,list,id){
 }
 function pki(c,mode,item,save){
  const {s,ask,field,parts,read,encode,note}=c
+ const domain=mode==='nodeIssue'?s.node.domain:''
  const ca=mode==='ca',prior=mode==='renew'?item:null
  const list=kinds(s,'ca').filter(x=>!ca||+x.metadata.depth>0).map(x=>({...x,label:encode(x.name)+' · '+x.metadata.serial.slice(-8)+' · '+x.metadata.algorithm}))
  if(!ca&&!list.length)return c.flash('Crie primeiro uma autoridade.')
  const menu=issuerMenu(ca,list,prior?.metadata.parent||item?.id)
- const details=ca?field('years','Validade em anos','5')+field('depth','Níveis de CA abaixo desta','0',['0','1','2','3','4']):
- field('use','Tipo',prior?.metadata.use||'Site TLS',['Site TLS','Cliente','Servidor e cliente'])+field('days','Validade em dias','90')+field('san','Nomes alternativos DNS/IP, separados por vírgula',prior?.name||'')
+ const details=domain?note('Servidor TLS · CN e SAN vinculados a '+encode(domain))+field('days','Validade em dias','90'):ca?field('years','Validade em anos','5')+field('depth','Níveis de CA abaixo desta','0',['0','1','2','3','4']):
+ field('use','Tipo',prior?.metadata.use||'Site TLS',['Site TLS','Cliente','Servidor e cliente'])+field('days','Validade em dias','90')+field('san','Nomes alternativos DNS/IP, separados por vírgula',prior?.name||domain)
  const crypto=parts('Criptografia',field('algo','Chave pública do titular',prior?.metadata.algorithm||'ECDSA P-256',['ECDSA P-256','ECDSA P-384','RSA 3072','RSA 4096']),field('digest','Hash da assinatura','SHA-256',['SHA-256','SHA-384','SHA-512']),password('secret','Senha da nova chave · mínimo 12 caracteres'),password('parentSecret','Senha da emissora · exceto nova raiz'))
  const dn=parts('Identificação do titular',field('org','Organização',''),field('unit','Unidade',''),field('country','País','BR'),field('state','Estado',''),field('city','Cidade',''),field('email','E-mail',''))
- ask(ca?'Criar autoridade certificadora':prior?'Reemitir certificado':'Emitir certificado',parts('Hierarquia',field('name','Nome comum (CN)',prior?.name||''),menu,details)+crypto+dn+(ca?parts('Extensões X.509',field('crl','URL de revogação (CRL)',''),field('ocsp','URL de consulta (OCSP)','')):'')+note('Nova chave privada cifrada no cofre. A emissão não revoga certificados anteriores nem modifica a confiança do sistema.')+warning,()=>{
- const data=Object.fromEntries(['name','org','unit','country','state','city','email',...(ca?['crl','ocsp']:['use','san'])].map(k=>[k,read(k)]))
- Object.assign(data,{password:secret(c,'secret'),issuer_password:secret(c,'parentSecret')||null,issuer:read('issuer')||null,algorithm:read('algo'),digest:read('digest')},ca?{years:+read('years'),depth:+read('depth')}:{days:+read('days')})
+ ask(ca?'Criar autoridade certificadora':prior?'Reemitir certificado':'Emitir certificado',parts('Hierarquia',domain?'':field('name','Nome comum (CN)',prior?.name||domain),menu,details)+crypto+dn+(ca?parts('Extensões X.509',field('crl','URL de revogação (CRL)',''),field('ocsp','URL de consulta (OCSP)','')):'')+note('Nova chave privada cifrada no cofre. A emissão não revoga certificados anteriores nem modifica a confiança do sistema.')+warning,()=>{
+ const data=Object.fromEntries(['org','unit','country','state','city','email',...(domain?[]:ca?['name','crl','ocsp']:['name','use','san'])].map(k=>[k,read(k)]))
+ Object.assign(data,{password:secret(c,'secret'),issuer_password:secret(c,'parentSecret')||null,issuer:read('issuer')||null,algorithm:read('algo'),digest:read('digest')},ca?{years:+read('years'),depth:+read('depth')} :{days:+read('days')})
+ if(domain)Object.assign(data,{name:domain,san:domain,use:'Site TLS'})
  return save(ca?'/authorities':'/certificates',data)
  },ca?'Criar':'Emitir')
 }
 export async function action(c,act){
  const {s,ask,api,box,row,btn,field,flash,read,encode,note,render}=c
  const [op,id]=act.split(':')
+ if(op.startsWith('tor'))return torAction(c,op,password,secret,warning,id)
  const item=s.vault?.find(x=>x.id===id)
  const save=async(path,data,method='POST')=>{
   try{
@@ -85,6 +108,18 @@ export async function action(c,act){
    await load(c);render();flash('Cofre atualizado')
   }catch(error){return c.invalid(error.message)}
  }
+ if(op==='nodeIssue')return pki(c,op,null,save)
+ if(op==='nodeIdentity'||op==='nodeStop'){
+  s.node=await api('/darknode/'+(op==='nodeStop'?'stop':'identity'),'POST')
+  return render()
+ }
+ if(op==='nodeStart'&&item)return ask('Iniciar e testar o nó',password('nodePassword','Senha da chave do servidor')+warning,async()=>{
+  try{
+   s.node=await api('/darknode/start','POST',{certificate:id,password:secret(c,'nodePassword')})
+   render()
+   flash('Cadeia e domínio verificados · '+s.node.protocol)
+  }catch(error){return c.invalid(error.message)}
+ },'Iniciar e testar')
  const confirm=password('administrator','Senha da sua conta administrativa · confirme no PC')+warning
  if(op==='grantSSH')return ask('Autorizar acesso SSH','<label>Chave pública OpenSSH · Ed25519 ou RSA 3072+<input id="publicKey" maxlength="4096" autocomplete="off"></label>'+warning,async()=>{
   const meta=await api('/keys/ssh/preview','POST',{public:read('publicKey')})

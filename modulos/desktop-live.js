@@ -59,7 +59,8 @@ function updates(c){
   const {s,hero,btn,box,row,encode,badge}=c
   const v=s.versions
   return hero('check','Atualizações','Comparação com o catálogo local.',btn('Verificar agora','desktop-refresh',true))+
-    box(row('Base e kernel','Base · '+encode(v.base)+'<br>Kernel · '+encode(v.kernel)),
+    box(row('Atualização integral do sistema','Base, kernel e componentes do Tribo.',badge('Planejada para o futuro')),
+        row('Base e kernel','Base · '+encode(v.base)+'<br>Kernel · '+encode(v.kernel)),
         row('Aplicativos da Loja',v.installed+' instalações registradas.',badge(v.applications.length+' revisões diferentes',v.applications.length?'warn':'ok')),
         ...v.applications.map(name=>row(encode(name),'Consulte a revisão na Loja.')))+
     c.note('Sincronize o catálogo na Loja antes de comparar com o GitHub. A verificação não instala atualizações.')
