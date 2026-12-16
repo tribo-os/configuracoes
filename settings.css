@@ -240,3 +240,6 @@ tribo-monitor fieldset{display:grid;gap:.8rem;max-width:32rem;padding:1rem;borde
 .wm-settings input{accent-color:var(--paje-color-primary)}
 .wm-settings input[type=checkbox]{width:18px;height:18px}
 .wm-settings input[type=range]{flex:1;min-width:90px;max-width:300px}
+.wm-settings .panel>.wm-grid{display:grid;gap:5px;width:min(100%,320px);height:156px;margin:auto;align-items:stretch}
+.wm-grid span{background:color-mix(in srgb,var(--paje-color-primary) 23%,transparent);border:1px solid var(--paje-color-primary);border-radius:var(--paje-radius-md)}
+.wm-settings input[maxlength]{font:inherit;min-width:0;flex:1;padding:var(--paje-space-2);background:var(--paje-color-bg);color:inherit;border:1px solid var(--paje-color-border);border-radius:var(--paje-radius-md)}

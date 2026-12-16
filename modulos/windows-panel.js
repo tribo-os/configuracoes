@@ -1,3 +1,4 @@
+import {strings,layouts} from './window-layouts.js'
 const endpoint='/api/settings/controls/windows'
 const labels={
  pt:'Comportamento|Organização automática|Foco da janela|Ao clicar|Ao passar o mouse|Duplo clique no título|Maximizar ou restaurar|Minimizar|Sem ação|Botões da janela|Esquerda|Direita|Abrir janelas|Em cascata|Centralizadas|Encaixar ao arrastar para as bordas|Mostrar prévia do encaixe|Dividir em quatro nos cantos|Espaçamento|Arraste pelo título até uma lateral para ocupar metade da tela ou até o topo para maximizar. Use o canto inferior direito da janela para redimensionar.|Salvar|Restaurar padrões|Alterações salvas|Não foi possível salvar|Alterações não salvas',
@@ -6,9 +7,11 @@ const labels={
 }
 export async function mount(root,{title,locale,esc}){
  const t=(labels[locale]||labels.pt).split('|')
+ const text=(strings[locale]||strings.pt).split('|')
+ const defaults={focus:'click',double:'maximize',buttons:'left',opening:'cascade',snap:true,preview:true,corners:true,gap:8,remember:true,dividers:true,horizontal:50,vertical:50,layouts:[]}
  const response=await fetch(endpoint,{cache:'no-store'})
  if(!response.ok)throw Error('HTTP '+response.status)
- let draft=await response.json(),tab=0
+ let draft={...defaults,layouts:[],...await response.json()},tab=0
  root.className='notice-settings wm-settings'
  root.innerHTML='<h1>'+esc(title)+'</h1><nav></nav><section class="panel"></section><footer><button data-reset>'+t[21]+'</button><output role="status"></output><button data-save>'+t[20]+'</button></footer>'
  const $=s=>root.querySelector(s)
@@ -18,13 +21,17 @@ export async function mount(root,{title,locale,esc}){
  }
  function render(){
    $('nav').innerHTML=choices('tab',[0,1],0,tab)
+   $('nav').innerHTML+='<button data-key="tab" data-value="2" aria-pressed="'+(tab===2)+'">'+text[0]+'</button>'
+   if(tab===2)return layouts($('section'),draft,text,()=>status.textContent=t[24])
    if(!tab){
      const fields=[['focus',2,['click','hover']],['double',5,['maximize','minimize','none']],['buttons',9,['left','right']],['opening',12,['cascade','center']]]
      $('section').innerHTML=fields.map(([key,i,values])=>'<div><strong>'+t[i]+'</strong><div class="notice-choices">'+choices(key,values,i+1,draft[key])+'</div></div>').join('')
+     $('section').innerHTML+='<label>'+text[1]+'<input type="checkbox" data-option="remember" '+(draft.remember?'checked':'')+'></label>'
      return
    }
    $('section').innerHTML='<p>'+t[19]+'</p>'+['snap','preview','corners'].map((key,i)=>'<label>'+t[15+i]+'<input type="checkbox" data-option="'+key+'" '+(draft[key]?'checked ':'')+(i&&!draft.snap?'disabled':'')+'></label>').join('')+
-    '<label>'+t[18]+'<input type="range" min="0" max="24" value="'+draft.gap+'" '+(!draft.snap?'disabled':'')+'><span>'+draft.gap+' px</span></label>'
+    '<label>'+t[18]+'<input type="range" min="0" max="24" value="'+draft.gap+'" '+(!draft.snap?'disabled':'')+'><span>'+draft.gap+' px</span></label>'+
+    '<label>'+text[2]+'<input type="checkbox" data-option="dividers" '+(draft.dividers?'checked ':'')+(!draft.snap?'disabled':'')+'></label><p>'+text[8]+'</p>'
  }
  root.oninput=({target})=>{
    if(target.type==='range'){
@@ -52,11 +59,18 @@ export async function mount(root,{title,locale,esc}){
      finally{root.inert=false}
      return
    }
-   if('reset' in d)draft={focus:'click',double:'maximize',buttons:'left',opening:'cascade',snap:true,preview:true,corners:true,gap:8}
+   if('reset' in d)draft={...defaults,layouts:draft.layouts}
    else if(d.key)draft[d.key]=d.value
    else return
    status.textContent=t[24]
    render()
  }
+ const sync=e=>{
+   if(!root.isConnected){parent.removeEventListener('tribo:split-saved',sync);return}
+   if(status.textContent===t[24])return
+   Object.assign(draft,e.detail)
+   if(tab===2)render()
+ }
+ parent.addEventListener('tribo:split-saved',sync)
  render()
 }
