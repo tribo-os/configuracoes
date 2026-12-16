@@ -234,3 +234,9 @@ tribo-monitor fieldset{display:grid;gap:.8rem;max-width:32rem;padding:1rem;borde
 .notice-color [data-example]{flex:1;text-align:left}
 .notice-fields h3:not(:first-child){padding-top:var(--paje-space-2)}
 @container (max-width:650px){.notice-layout{grid-template-columns:minmax(0,1fr)}.notice-layout aside{position:static}}
+.wm-settings .panel{display:grid;gap:var(--paje-space-4);min-width:0}
+.wm-settings .panel>div,.wm-settings label{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:var(--paje-space-3);font-size:var(--paje-font-size-sm)}
+.wm-settings .panel p{margin:0;color:var(--paje-color-text-muted);line-height:1.5}
+.wm-settings input{accent-color:var(--paje-color-primary)}
+.wm-settings input[type=checkbox]{width:18px;height:18px}
+.wm-settings input[type=range]{flex:1;min-width:90px;max-width:300px}

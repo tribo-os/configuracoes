@@ -3,7 +3,7 @@
   "uuid": "8e6f7fc3-2da7-419b-9ee1-62a591b4b1b6",
   "id": "tribo-os--8e6f7fc32da7419b9ee162a591b4b1b6",
   "nome": "Configurações",
-  "versao": "0.1.18",
+  "versao": "0.1.19",
   "categoria": "Sistema",
   "descricao": "contas, sessões, energia e dispositivos do Tribo OS.",
   "licenca": "BSD-2-Clause",

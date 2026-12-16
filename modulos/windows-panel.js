@@ -1,0 +1,62 @@
+const endpoint='/api/settings/controls/windows'
+const labels={
+ pt:'Comportamento|Organização automática|Foco da janela|Ao clicar|Ao passar o mouse|Duplo clique no título|Maximizar ou restaurar|Minimizar|Sem ação|Botões da janela|Esquerda|Direita|Abrir janelas|Em cascata|Centralizadas|Encaixar ao arrastar para as bordas|Mostrar prévia do encaixe|Dividir em quatro nos cantos|Espaçamento|Arraste pelo título até uma lateral para ocupar metade da tela ou até o topo para maximizar. Use o canto inferior direito da janela para redimensionar.|Salvar|Restaurar padrões|Alterações salvas|Não foi possível salvar|Alterações não salvas',
+ en:'Behavior|Automatic layout|Window focus|Click|Hover|Double-click title bar|Maximize or restore|Minimize|No action|Window controls|Left|Right|Open windows|Cascade|Centered|Snap at screen edges|Show snap preview|Quarter tiles in corners|Gap|Drag the title bar to either side for half the screen or to the top to maximize. Resize using the lower right corner.|Save|Restore defaults|Saved|Could not save|Unsaved changes',
+ es:'Comportamiento|Organización automática|Foco de ventana|Al hacer clic|Al pasar el ratón|Doble clic en el título|Maximizar o restaurar|Minimizar|Sin acción|Botones|Izquierda|Derecha|Abrir ventanas|En cascada|Centradas|Ajustar al arrastrar a los bordes|Mostrar vista previa|Dividir en cuatro en las esquinas|Separación|Arrastra el título a un lado para ocupar la mitad o hacia arriba para maximizar. Ajusta el tamaño desde la esquina inferior derecha.|Guardar|Restablecer|Guardado|No se pudo guardar|Cambios sin guardar'
+}
+export async function mount(root,{title,locale,esc}){
+ const t=(labels[locale]||labels.pt).split('|')
+ const response=await fetch(endpoint,{cache:'no-store'})
+ if(!response.ok)throw Error('HTTP '+response.status)
+ let draft=await response.json(),tab=0
+ root.className='notice-settings wm-settings'
+ root.innerHTML='<h1>'+esc(title)+'</h1><nav></nav><section class="panel"></section><footer><button data-reset>'+t[21]+'</button><output role="status"></output><button data-save>'+t[20]+'</button></footer>'
+ const $=s=>root.querySelector(s)
+ const status=$('output')
+ function choices(key,values,start,current){
+   return values.map((value,i)=>'<button data-key="'+key+'" data-value="'+value+'" aria-pressed="'+(value===current)+'">'+t[start+i]+'</button>').join('')
+ }
+ function render(){
+   $('nav').innerHTML=choices('tab',[0,1],0,tab)
+   if(!tab){
+     const fields=[['focus',2,['click','hover']],['double',5,['maximize','minimize','none']],['buttons',9,['left','right']],['opening',12,['cascade','center']]]
+     $('section').innerHTML=fields.map(([key,i,values])=>'<div><strong>'+t[i]+'</strong><div class="notice-choices">'+choices(key,values,i+1,draft[key])+'</div></div>').join('')
+     return
+   }
+   $('section').innerHTML='<p>'+t[19]+'</p>'+['snap','preview','corners'].map((key,i)=>'<label>'+t[15+i]+'<input type="checkbox" data-option="'+key+'" '+(draft[key]?'checked ':'')+(i&&!draft.snap?'disabled':'')+'></label>').join('')+
+    '<label>'+t[18]+'<input type="range" min="0" max="24" value="'+draft.gap+'" '+(!draft.snap?'disabled':'')+'><span>'+draft.gap+' px</span></label>'
+ }
+ root.oninput=({target})=>{
+   if(target.type==='range'){
+     draft.gap=target.valueAsNumber
+     target.nextElementSibling.textContent=draft.gap+' px'
+   }else if(target.dataset.option){
+     draft[target.dataset.option]=target.checked
+     if(target.dataset.option==='snap')render()
+   }else return
+   status.textContent=t[24]
+ }
+ root.onclick=async e=>{
+   const b=e.target.closest('button')
+   if(!b)return
+   const d=b.dataset
+   if(d.key==='tab'){tab=Number(d.value);render();return}
+   if('save' in d){
+     root.inert=true
+     try{
+       const result=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(draft)})
+       if(!result.ok)throw Error()
+       draft=await result.json()
+       status.textContent=t[22]
+     }catch{status.textContent=t[23]}
+     finally{root.inert=false}
+     return
+   }
+   if('reset' in d)draft={focus:'click',double:'maximize',buttons:'left',opening:'cascade',snap:true,preview:true,corners:true,gap:8}
+   else if(d.key)draft[d.key]=d.value
+   else return
+   status.textContent=t[24]
+   render()
+ }
+ render()
+}
