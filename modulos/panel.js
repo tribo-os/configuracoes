@@ -103,7 +103,7 @@ export async function mount(content,id,navigate,getRoute){
  content.replaceChildren(host)
  $('article').textContent='Carregando…'
  const name=Object.keys(modules).find(k=>modules[k].split(' ').includes(current))||'desktop'
- const page=await import('./'+name+'-live.js')
+ const page=await import('./'+name+'-live.js?v=033')
  if(getRoute()!==id)return
  function go(key,index=0){
   if(key===current){tab=index;render();return}

@@ -106,7 +106,7 @@ async function render(){
   $('#breadcrumb').textContent=module?title(module):t(id==='quick'?'quick':'newUser');
   if(!['desktop','windows','notifications','defaults','sound','fonts','themes','network','mouse','keyboard','quick','create-user','display','dock','wallpaper'].includes(id)){
     try{
-      const panel=await import('./modulos/panel.js');
+      const panel=await import('./modulos/panel.js?v=033');
       if(version!==generation)return;
       if(panel.supports(id) && await panel.available()){
         if(version===generation)await panel.mount(content,id,navigate,()=>current);
