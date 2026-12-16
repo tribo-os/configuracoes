@@ -86,6 +86,24 @@ def now():
     return datetime.now(timezone.utc).isoformat(timespec='seconds')
 
 
+def workspace_volumes(root):
+    # Volumes ZFS criados pelo instalador sob a conta, nunca mídias externas.
+    mounts=subprocess.run(['/sbin/mount','-p'],capture_output=True,text=True,
+                          check=True,timeout=10).stdout.splitlines()
+    result=[]
+    for row in mounts:
+        fields=row.split()
+        if len(fields)<3 or fields[2]!='zfs':
+            continue
+        path=Path(fields[1])
+        if path.parent!=root or path.name not in folders:
+            continue
+        if path.resolve()!=path or not path.is_dir():
+            raise RuntimeError('Não foi possível validar um volume do Workspace.')
+        result.append(path)
+    return result
+
+
 class Task:
     def __init__(self,user,item):
         self.user=user
@@ -176,10 +194,15 @@ class Task:
         self.line('Destino: Workspace inteiro' if target==workspace else 'Destino: '+self.job.path)
         if target.resolve()!=target or not (target.is_file() or target.is_dir()):
             raise RuntimeError('Item indisponível ou link simbólico.')
+        targets=[str(target)]
+        if target==workspace:
+            for volume in workspace_volumes(workspace):
+                self.line('Volume ZFS: '+volume.name)
+                targets.append(str(volume))
         self.stage(1,'Carregando assinaturas e verificando arquivos')
         code=self.execute([CLAM,'--database='+str(DATA),'--recursive','--infected',
             '--follow-dir-symlinks=0','--follow-file-symlinks=0','--cross-fs=no',
-            '--stdout',str(target)],pwd.getpwnam(self.user),timeout=3600,scan=True)
+            '--stdout',*targets],pwd.getpwnam(self.user),timeout=3600,scan=True)
         self.stage(2,'Conferindo relatório')
         if not any('Scanned files:' in x for x in self.job.lines):
             raise RuntimeError('Relatório incompleto.')

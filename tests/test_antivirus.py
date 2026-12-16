@@ -16,9 +16,11 @@ class Antivirus(TestCase):
         task=av.Task('test',item)
         with patch.object(av,'ready',return_value=True),patch.object(av,'installed',return_value=True),patch.object(Path,'is_dir',return_value=True),patch.object(task,'save'),patch.object(av.pwd,'getpwnam'),patch.object(task,'execute',return_value=0) as run:
             task.job.lines.append('Scanned files: 1')
-            task.scan()
+            with patch.object(av.subprocess,'run') as mount:
+                mount.return_value.stdout='tribohome/test_Music /home/test/Workspace/Music zfs rw 0 0\n/dev/da0 /home/test/Workspace/USB msdosfs rw 0 0\ntribohome/other /home/other/Workspace/Music zfs rw 0 0'
+                task.scan()
             args=run.call_args.args[0]
-            self.assertEqual(args[-1],'/home/test/Workspace')
+            self.assertEqual(args[-2:],['/home/test/Workspace','/home/test/Workspace/Music'])
             self.assertIn('--recursive',args)
             self.assertIn('--follow-dir-symlinks=0',args)
             self.assertIn('--cross-fs=no',args)
