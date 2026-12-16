@@ -1,4 +1,4 @@
-"""Authenticated security inventory and per-account PF drafts. No live PF mutations."""
+"""Inventário e rascunhos por conta. Aplicação em firewall.py."""
 import grp
 import pwd
 from ipaddress import ip_network
