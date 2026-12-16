@@ -155,3 +155,50 @@ tribo-monitor fieldset{display:grid;gap:.8rem;max-width:32rem;padding:1rem;borde
 .cursor-color [data-hex]{max-width:10ch;font-family:var(--paje-font-mono);box-sizing:content-box}
 .cursor-color small{color:var(--paje-color-text-muted)}
 .cursor-color input:invalid{border-color:var(--paje-color-danger)}
+
+/* A seção inteira compartilha uma única área de rolagem. */
+.settings-app { grid-template-rows:minmax(0,1fr) }
+#content, #categories {
+  scrollbar-width:auto;
+  scrollbar-color:var(--paje-color-text-muted) transparent;
+  scrollbar-gutter:stable;
+  scroll-padding-block:var(--paje-space-4);
+}
+#content {
+  min-width:0;
+  overflow:auto;
+  padding-bottom:var(--paje-space-6);
+  overflow-wrap:anywhere;
+}
+#content > *, #content fieldset { min-width:0 }
+#content :is(input,select,textarea) { max-width:100% }
+#desktop-control[data-section="dock"] { max-width:1080px }
+#desktop-control .dock-settings-body {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:var(--paje-space-3);
+  overflow:visible;
+}
+#desktop-control .dock-settings-body fieldset { padding-block:6px 10px }
+#desktop-control .dock-settings-format,
+#desktop-control .dock-settings-card footer { flex-wrap:wrap }
+#desktop-control .dock-settings-segment button,
+#desktop-control .dock-settings-format button { flex:1 1 auto; white-space:normal }
+#desktop-control .dock-settings-toggle { gap:8px }
+#desktop-control .dock-settings-toggle input { flex:none }
+#desktop-control .dock-settings-pin span { white-space:normal }
+#desktop-control .dock-style-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr)) }
+@container (min-width: 540px) {
+  #desktop-control .dock-settings-body {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    column-gap:var(--paje-space-5);
+  }
+  #desktop-control .dock-settings-body:has([data-styles]:not([hidden])) fieldset:last-child { grid-column:2; grid-row:3 / span 2 }
+  #desktop-control .dock-settings-body [data-styles] { grid-column:2; grid-row:1 / span 2 }
+  #desktop-control .dock-style-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+#desktop-control .dock-settings-segment:has([data-position]) button { flex:1 1 100px }
+#desktop-control .dock-settings-segment:has([data-position]) { container-type:inline-size }
+@container (min-width:420px) {
+  #desktop-control .dock-settings-segment button[data-position] { flex-basis:20% }
+}

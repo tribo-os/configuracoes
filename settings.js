@@ -85,6 +85,10 @@ function submitRow(){
 }
 async function render(){
   const version=++generation, id=current, content=$('#content'), module=byId.get(id);
+  if(content.dataset.routeId!==id){
+    content.dataset.routeId=id;
+    content.scrollTo(0,0);
+  }
   renderNav();
   $('#back').disabled=!history.length;
   navToggle.setAttribute('aria-label',t('title'));
