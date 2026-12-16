@@ -265,6 +265,8 @@ def start(user:User,item:Command)->Job:
 
 
 class VaultItem(BaseModel):
+    sha256:str|None=Field(default=None,pattern='^[a-f0-9]{64}$')
+    size:int|None=Field(default=None,ge=0)
     key:str=Field(pattern='^[0-9a-f]{32}$')
     path:str
     at:str
@@ -286,12 +288,16 @@ def transfer(user,item,restore):
     if not account.pw_uid:raise HTTPException(403,'Conta inválida.')
     try:
         result=subprocess.run([sys.executable,'-IB',str(Path(__file__).with_name('clam_vault.py'))],
-            input=json.dumps(dict(path=item['path'],key=item['key'],restore=restore)),text=True,
-            capture_output=True,timeout=10,cwd='/',user=account.pw_uid,group=account.pw_gid,extra_groups=[])
+            input=json.dumps(dict(path=item['path'],key=item['key'],restore=restore,expected=item.get('sha256') if restore else None)),text=True,
+            capture_output=True,timeout=300,cwd='/',user=account.pw_uid,group=account.pw_gid,extra_groups=[])
     except (OSError,subprocess.TimeoutExpired):
         raise HTTPException(503,'Serviço de quarentena indisponível.')
+    if result.returncode==2:raise HTTPException(409,'O destino já existe. Mova ou renomeie o arquivo antes de restaurar.')
+    if result.returncode==3:raise HTTPException(409,'A integridade do arquivo mudou. A operação foi cancelada.')
+    if result.returncode==4:raise HTTPException(507,'Espaço insuficiente no volume de destino.')
     if result.returncode:
         raise HTTPException(409,'Confira se a origem existe, a pasta permite gravação e o destino está livre.')
+    return json.loads(result.stdout)
 
 
 @router.post('/quarantine',summary='Isolar manualmente um arquivo da última detecção')
@@ -307,7 +313,7 @@ def isolate(user:User,value:Selection)->list[VaultItem]:
             raise HTTPException(409,'Detecção fora da seleção.')
         items=vault(user)
         item=dict(path=path,key=uuid4().hex,at=now())
-        transfer(user,item,False)
+        item.update(transfer(user,item,False))
         audit(user,'clamav.quarantine','Item isolado')
         return write(user,'clamav.vault',[*items,item])
 

@@ -5,7 +5,9 @@ import stat
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from . import keys_access as access
+from .keys_schema import PublicSSH, Confirmation, GrantSSH, TrustSite
 from sqlalchemy import JSON, Column, LargeBinary, String, select
 from .core import Base, User, audit, db
 from .keys_schema import SSHKey, Profile, ImportPFX, Authority, Issue, Entry
@@ -140,3 +142,59 @@ def site(user:User)->dict[str,str]:
         return crypto.describe(crypto.x509.load_pem_x509_certificate(raw))
     except (OSError,ValueError):
         raise HTTPException(404,'Certificado público da instalação indisponível.') from None
+
+
+@router.post('/ssh/preview',summary='Validar chave pública e calcular a impressão digital SSH')
+def preview(payload:PublicSSH,user:User)->dict[str,str]:
+    return access.parse_ssh(payload.public)
+
+
+def grant(user,kind,label,info):
+    # Persistir o identificador de revogação antes de tocar no perfil Firefox/SSH.
+    record=save(user,kind,label,(None,info))
+    try:
+        access.apply(user,kind,info)
+    except HTTPException as error:
+        if error.status_code==409:
+            with db() as session:
+                session.delete(find(session,user,record.id,kind))
+        audit(user,'keys.grant.failed',record.id)
+        raise
+    audit(user,'keys.grant',record.id)
+    return record
+
+
+@router.post('/ssh/authorize',summary='Autorizar entrada SSH na própria conta local com confirmação PAM')
+def authorize(payload:GrantSSH,user:User,request:Request)->Entry:
+    meta=access.parse_ssh(payload.public)
+    if meta['fingerprint']!=payload.fingerprint:
+        raise HTTPException(409,'Confira a impressão digital da chave.')
+    access.local_admin(request,user,payload)
+    meta['token']=uuid.uuid4().hex
+    return grant(user,'ssh_access',meta['fingerprint'],meta)
+
+
+@router.post('/firefox',summary='Confiar apenas no certificado TLS selecionado para o perfil Firefox desta conta')
+def trust(payload:TrustSite,user:User,request:Request)->Entry:
+    if payload.certificate=='site':
+        meta=site(user)
+    else:
+        with db() as session:
+            meta=find(session,user,payload.certificate,'certificate').info
+    access.verify_tls(meta,payload.fingerprint)
+    access.local_admin(request,user,payload)
+    info=dict(token=uuid.uuid4().hex,public=meta['public'],fingerprint=meta['fingerprint'],profile=payload.profile)
+    return grant(user,'firefox',meta['subject'],info)
+
+
+@router.post('/revoke/{ident}',summary='Revogar somente concessão criada por este painel nesta conta')
+def revoke(ident:str,payload:Confirmation,user:User,request:Request)->dict[str,bool]:
+    with db() as session:
+        item=session.get(Identity,ident)
+        if not item or item.owner!=user or item.kind not in ('ssh_access','firefox'):
+            raise HTTPException(404,'Concessão indisponível.')
+        access.local_admin(request,user,payload)
+        access.apply(user,item.kind,item.info,remove=True)
+        session.delete(item)
+    audit(user,'keys.revoke',ident)
+    return {'ok':True}

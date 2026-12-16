@@ -1,4 +1,4 @@
-const labels={api:'API do aplicativo',write:'Gravação pela API',microphone:'Microfone',camera:'Câmera'}
+const labels={files:'Arquivos da biblioteca ou Workspace',network:'Serviços remotos pela API',api:'API do aplicativo',write:'Gravação pela API',microphone:'Microfone',camera:'Câmera'}
 const deviceLabels={
   touch:'Tela sensível ao toque',gamepad:'Controles de jogos',tablet:'Tablet de desenho',
   media:'Multimídia',bluetooth:'Bluetooth',cameras:'Câmeras e dispositivos móveis',

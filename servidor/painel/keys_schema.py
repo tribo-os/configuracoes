@@ -53,3 +53,17 @@ class Entry(BaseModel):
     kind: str
     name: str
     metadata: dict[str,str]
+
+class Confirmation(Input):
+    administrator: SecretStr = Field(min_length=1, max_length=128)
+
+class PublicSSH(Input):
+    public: str = Field(min_length=40, max_length=4096, pattern=r'^[^\r\n\x00]+$')
+
+class GrantSSH(Confirmation, PublicSSH):
+    fingerprint: str = Field(max_length=64)
+
+class TrustSite(Confirmation):
+    profile: Literal['kiosk','curupira']
+    certificate: str = Field(pattern=r'^(site|[0-9a-f]{32})$')
+    fingerprint: str = Field(max_length=95)

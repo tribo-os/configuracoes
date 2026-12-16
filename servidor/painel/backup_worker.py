@@ -124,59 +124,109 @@ def verified_copy(name,payload,out):
     finally:
         os.close(dest)
     with os.fdopen(raw,'rb') as f:
-        info=os.fstat(raw)
-        if not stat.S_ISREG(info.st_mode) or info.st_size>MAX+RESERVE:
-            raise ValueError('Cópia inválida.')
+        verified_stream(f,os.fstat(raw),payload,out)
+
+
+def verified_stream(f,info,payload,out):
+    if not stat.S_ISREG(info.st_mode) or info.st_size>MAX+RESERVE:
+        raise ValueError('Cópia inválida.')
+    if out:
         check_space('.',info.st_size)
-        check=hashlib.sha256()
-        size=info.st_size
-        decrypt=None
-        if payload.get('password'):
-            header=f.read(34)
-            if not header.startswith(MAGIC) or size<50:
-                raise ValueError('Formato inválido.')
-            check.update(header)
-            decrypt=crypt(payload['password'],header[6:22],header[22:34]).decryptor()
-            size-=50
-        while size:
-            block=f.read(min(BLOCK,size))
-            if not block:
-                raise ValueError('Cópia incompleta.')
-            size-=len(block)
-            check.update(block)
-            if out:
-                out.write(decrypt.update(block) if decrypt else block)
-        if decrypt:
-            tag=f.read(16)
-            check.update(tag)
-            out.write(decrypt.finalize_with_tag(tag))
-        if check.hexdigest()!=payload['sha256']:
-            raise ValueError('SHA-256 divergente. Operação cancelada.')
+    check=hashlib.sha256()
+    size=info.st_size
+    decrypt=None
+    if payload.get('password'):
+        header=f.read(34)
+        if not header.startswith(MAGIC) or size<50:
+            raise ValueError('Formato inválido.')
+        check.update(header)
+        decrypt=crypt(payload['password'],header[6:22],header[22:34]).decryptor()
+        size-=50
+    while size:
+        block=f.read(min(BLOCK,size))
+        if not block:
+            raise ValueError('Cópia incompleta.')
+        size-=len(block)
+        check.update(block)
+        if out:
+            out.write(decrypt.update(block) if decrypt else block)
+    if decrypt:
+        tag=f.read(16)
+        check.update(tag)
+        out.write(decrypt.finalize_with_tag(tag))
+    if check.hexdigest()!=payload['sha256']:
+        raise ValueError('SHA-256 divergente. Operação cancelada.')
 
 def restore(name,payload):
     with tempfile.TemporaryFile(dir='.') as tmp:
         verified_copy(name,payload,tmp)
-        with ZipFile(tmp) as z:
-            check_space('.',sum(i.file_size for i in z.infolist()))
-            destination=Path(tempfile.mkdtemp(prefix='Restaurado-',dir='.'))
-            try:
-                for item in z.infolist():
-                    path=PurePosixPath(item.filename)
-                    if path.is_absolute() or not path.parts or '..' in path.parts:
-                        raise ValueError('Caminho inválido na cópia.')
-                    if path.parts[0] not in payload['folders']:
-                        continue
-                    target=destination/path
-                    if item.is_dir():
-                        target.mkdir(parents=True,exist_ok=True)
-                    else:
-                        target.parent.mkdir(parents=True,exist_ok=True)
-                        with z.open(item) as src,target.open('xb') as dst:
-                            shutil.copyfileobj(src,dst,BLOCK)
-            except Exception:
-                shutil.rmtree(destination)
-                raise
-            return {'folder':destination.name}
+        return unpack(tmp,payload)
+
+
+def unpack(tmp,payload):
+    with ZipFile(tmp) as z:
+        check_space('.',sum(i.file_size for i in z.infolist()))
+        destination=Path(tempfile.mkdtemp(prefix='Restaurado-',dir='.'))
+        try:
+            for item in z.infolist():
+                path=PurePosixPath(item.filename)
+                if path.is_absolute() or not path.parts or '..' in path.parts:
+                    raise ValueError('Caminho inválido na cópia.')
+                if path.parts[0] not in payload['folders']:
+                    continue
+                target=destination/path
+                if item.is_dir():
+                    target.mkdir(parents=True,exist_ok=True)
+                else:
+                    target.parent.mkdir(parents=True,exist_ok=True)
+                    with z.open(item) as src,target.open('xb') as dst:
+                        shutil.copyfileobj(src,dst,BLOCK)
+        except Exception:
+            shutil.rmtree(destination)
+            raise
+        return {'folder':destination.name}
+
+def remote_transfer(name,payload):
+    """Only SFTP. Verify the host before attempting public-key authentication."""
+    import base64
+    import hmac
+    import io
+    import socket
+    import paramiko
+    profile=payload['connection']
+    remote_path=profile['directory'].rstrip('/')+'/'+name
+    with socket.create_connection((profile['host'],profile['port']),timeout=10) as sock:
+        with paramiko.Transport(sock) as link:
+            link.auth_timeout=15
+            link.start_client(timeout=15)
+            host_key=link.get_remote_server_key().asbytes()
+            actual='SHA256:'+base64.b64encode(hashlib.sha256(host_key).digest()).decode().rstrip('=')
+            if not hmac.compare_digest(actual,profile['fingerprint']):
+                raise ValueError('Impressão SHA-256 do servidor SSH divergente.')
+            reader=paramiko.Ed25519Key if profile['algorithm']=='Ed25519' else paramiko.RSAKey
+            key=reader.from_private_key(io.StringIO(profile['private']),password=profile['passphrase'])
+            link.auth_publickey(profile['user'],key)
+            with paramiko.SFTPClient.from_transport(link) as sftp:
+                sftp.get_channel().settimeout(60)
+                sftp.chdir(profile['directory'])
+                if payload['operation']=='probe':
+                    return {'verified':True}
+                if payload['operation']=='upload':
+                    # Copy to a private file and verify first to avoid sending an unrelated file.
+                    with tempfile.TemporaryFile(dir='.') as local:
+                        verified_copy(name,payload,local)
+                        local.seek(0)
+                        with sftp.open(remote_path,'wx') as dst:
+                            dst.set_pipelined(True)
+                            shutil.copyfileobj(local,dst,BLOCK)
+                with sftp.open(remote_path,'rb') as src:
+                    if payload['operation']=='remote-restore':
+                        with tempfile.TemporaryFile(dir='.') as tmp:
+                            verified_stream(src,src.stat(),payload,tmp)
+                            return unpack(tmp,payload)
+                    verified_stream(src,src.stat(),payload,None)
+                    return {'verified':True}
+
 
 def run(payload):
     if os.geteuid()==0:
@@ -187,6 +237,8 @@ def run(payload):
     name=payload['name']
     if '/' in name or name.startswith('.'):
         raise PermissionError()
+    if payload['operation'] in ('probe','upload','remote-restore','remote-verify'):
+        return remote_transfer(name,payload)
     if payload['operation']=='create':
         return create(name,payload)
     if payload['operation']=='verify':
@@ -201,6 +253,6 @@ if __name__=='__main__':
         print(json.dumps({'error':'Arquivo ou pasta ausente. Confira o plano e o Workspace.'}))
     except Exception as exc:
         message='Verifique senha, arquivos e permissões da conta.'
-        if type(exc) is ValueError and str(exc).startswith(('Limite','SHA-256','Sem espaço','Arquivo modificado','Mudança')):
+        if type(exc) is ValueError and str(exc).startswith(('Impressão','Limite','SHA-256','Sem espaço','Arquivo modificado','Mudança')):
             message=str(exc)
         print(json.dumps({'error':message}))

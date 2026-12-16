@@ -30,7 +30,7 @@ export function scan(c){
       row('Verificação','Os arquivos originais serão preservados.',a.installed&&ready(a)&&!a.busy?btn('Verificar agora','av:scan',true):''))+
       note('Você pode fechar o painel e voltar para acompanhar o progresso.'),
     result+(a.busy?'':progress(c,last)),
-    s.vault.length?box(...s.vault.map(x=>row(encode(x.path),encode(x.at),btn('Restaurar','av:restore-'+x.key)))):note('Nenhum arquivo isolado. A verificação não move nem exclui arquivos automaticamente.'),
+    s.vault.length?box(...s.vault.map(x=>row(encode(x.path),encode(x.at)+(x.sha256?' · '+x.size+' bytes<br><span style="overflow-wrap:anywhere">SHA-256 · '+encode(x.sha256)+'</span>':' · Sem hash anterior'),btn('Restaurar','av:restore-'+x.key)))):note('Nenhum arquivo isolado. A verificação não move nem exclui arquivos automaticamente.'),
     note('No Saci atualizado, clique com o botão direito no arquivo ou na pasta do Workspace e escolha Verificar com ClamAV.'),
     box(row('FreshClam','Assinaturas oficiais armazenadas no computador.',c.badge(ready(a)?'Base disponível':'Base incompleta')),
       ...a.signatures.map(name=>row(encode(name),'Banco de assinaturas'))),
@@ -75,7 +75,7 @@ export function startAV(c,op){
     const restore=mode==='restore'
     const path=restore?c.s.vault.find(x=>x.key===value).path:c.s.av.scan.detections[Number(value)]
     return c.ask(restore?'Restaurar arquivo detectado?':'Mover para a quarentena?',c.note(c.encode(path))+
-      c.note(restore?'O arquivo pode conter ameaças e voltará à pasta original.':'O arquivo ficará fora do Workspace sob outro nome.'),async()=>{
+      c.note(restore?'O arquivo pode conter ameaças. Ele voltará à pasta original com acesso privado, sem execução e sem substituir arquivos.':'O arquivo ficará fora do Workspace sob outro nome. A cópia será verificada antes de remover o original.'),async()=>{
         c.s.vault=await c.api(endpoint+'/quarantine'+(restore?'/'+value+'/restore':''),'POST',restore?undefined:{scan_id:c.s.av.scan.id,index:Number(value)})
         c.render()
       },restore?'Restaurar':'Isolar')
