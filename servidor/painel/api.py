@@ -7,7 +7,7 @@ from .core import account,initialize
 router=APIRouter(prefix='/api/settings/panel',dependencies=[Depends(account)])
 loaded=[]
 failed=[]
-for name in ('desktop','locale','profiles','security','power','keys','backup','firewall'):
+for name in ('desktop','locale','profiles','security','power','keys','backup','firewall','antivirus'):
     try:
         module=import_module('.'+name,__package__)
         router.include_router(module.router)

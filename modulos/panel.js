@@ -105,7 +105,7 @@ export async function mount(content,id,navigate,getRoute){
   local.tab=tab
   $('article').innerHTML='<div class="heading"><h1>'+encode(names[current]||window.SettingsPreviewCatalog.find(x=>x.id===id).title.pt)+'</h1></div>'+page.pages[current](local)
  }
- const local=ctx={s,current,tab,root,$,render,go,flash,api,ask,btn,link,row,box,select,toggle,tabs,hero,icon,badge,title,note,encode,field,read,invalid,tools,parts,svg,zones,navigate,tile,times,action:page.action}
+ const local=ctx={active:()=>ctx===local&&getRoute()===id,s,current,tab,root,$,render,go,flash,api,ask,btn,link,row,box,select,toggle,tabs,hero,icon,badge,title,note,encode,field,read,invalid,tools,parts,svg,zones,navigate,tile,times,action:page.action}
  await page.load(local)
  render()
 }

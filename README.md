@@ -16,7 +16,7 @@ Dependências — runtime do Tribo OS
 
 O código próprio segue a licença BSD-2-Clause. As bibliotecas e fontes de terceiros mantêm suas licenças. A licença do código não se estende às marcas e ilustrações.
 
-## Painel 0.2.2
+## Painel 0.2.3
 
 A Loja distribui a interface. O serviço de sistema instala separadamente o pacote Python painel no diretório do FastAPI principal. A API exige uma sessão do desktop. Consulte os modelos em /docs. No FreeBSD os dados por conta ficam em /var/db/tribo-panel/settings.sqlite3. O serviço privilegiado chama operações específicas. Não há terminal genérico nem necessidade de conceder sudo ao navegador.
 
@@ -25,7 +25,7 @@ A Loja distribui a interface. O serviço de sistema instala separadamente o paco
 - Contas, inicialização e bloqueio usam o cadastro local, a política do computador e as preferências por usuário. Alterações administrativas exigem sessão local.
 - Região, relógio, ortografia e informações do sistema usam o sistema local e o Hunspell.
 - Energia, dispositivos e serviços de rede mostram o inventário disponível. Alterações de hardware dependem dos respectivos serviços.
-- Segurança registra auditoria, regras em rascunho e verificações locais. O PF admite testes por 60 segundos e confirmação administrativa. A instalação do ClamAV continua pendente.
+- Segurança registra auditoria, regras em rascunho e verificações locais. O PF admite testes por 60 segundos e confirmação administrativa. O ClamAV é instalado sob demanda pelo painel.
 - Permissões restringem o provedor de API do aplicativo e a política de mídia de novos quadros. Isso não isola processos nativos.
 - O cofre permite gerar chaves e certificados. Vínculos SSH não alteram authorized_keys. Não há alteração da confiança do navegador. DarkNode depende do serviço externo.
 - Backup local manual com restauração em nova pasta. Agendamento e destinos remotos pendentes.
@@ -90,3 +90,17 @@ A Loja distribui a interface. O serviço de sistema instala separadamente o paco
 Requer o serviço do sistema 0.2.2 no FreeBSD. A política do computador é substituída pelo rascunho da conta administradora. O primeiro acerto vence. As regras usam porta de destino, origem para entrada e destino para saída. Acesso administrativo, loopback e tráfego sem regra permanecem permitidos. Não há limpeza global de estados. Teste com novas conexões.
 
 Um processo independente da API verifica o socket do sshd em escuta na rede e a resposta HTTPS local durante 60 segundos. A perda da rota externa impede a confirmação remota e o prazo restaura a política anterior. Verifique ambas as conexões de fora antes de confirmar. Após a confirmação a política permanece ativa. A configuração usa /etc/tribo-pf.conf e /etc/rc.conf.d/pf. Políticas externas não são substituídas.
+
+### ClamAV 0.2.3
+
+O serviço principal instala o pacote do FreeBSD sob solicitação de administrador. O FreshClam atualiza as bases com a conta clamav. A verificação roda com a identidade do usuário, sob demanda, sem seguir links. A barra conta etapas concluídas. O SQLite mantém as últimas 240 linhas do trabalho por conta e o relatório da última varredura, com até 200 detecções listadas. Fechar o painel mantém a tarefa em andamento. Reiniciar o serviço interrompe a tarefa.
+
+| Método | Rota | Finalidade |
+|---|---|---|
+| POST | /api/settings/panel/security/clamav/jobs | Iniciar install, update ou scan com caminho relativo ao Workspace |
+| GET | /api/settings/panel/security/clamav/status | Consultar operação, log e bases |
+| GET | /api/settings/panel/security/clamav/quarantine | Listar quarentena |
+| POST | /api/settings/panel/security/clamav/quarantine | Isolar um arquivo por scan_id e index |
+| POST | /api/settings/panel/security/clamav/quarantine/{key}/restore | Restaurar no local original sem sobrescrever |
+
+A quarentena guarda arquivos da conta em /home/USUARIO/.tribo-quarantine, fora do Workspace, e exige que origem e destino estejam no mesmo sistema de arquivos. A integração do Saci 0.1.17 requer a ponte do desktop atualizada.

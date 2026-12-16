@@ -1,5 +1,5 @@
 const base='/security'
-const folders={Downloads:'Downloads',Documentos:'Documents',Imagens:'Pictures',Músicas:'Music',Vídeos:'Videos'}
+import {scan,loadAV,startAV} from './antivirus.js'
 const state=(c,on,yes='Ativo',no='Inativo')=>c.badge(on==null?'Indisponível':on?yes:no,on?'ok':'')
 function report(c,key){
   const r=c.s.secReports[key]
@@ -59,18 +59,6 @@ function share(c){
   const {s,box,row,link}=c
   return box(row('Descoberta Bonjour','UDP · 5353',state(c,s.secHost.mdns,'Em escuta','Porta fechada')),row('Compartilhamento SMB','TCP · 445',state(c,s.secHost.files,'Em escuta','Porta fechada')),row('Regras de entrada','',link('Firewall','wall',1)))+c.note('Somente consulta. O painel não publica pastas ou ativa serviços de rede.')
 }
-function scan(c){
-  const {s,hero,tabs,box,row,note,select,btn}=c
-  return hero('scan',s.secHost.clam?'ClamAV instalado':'ClamAV indisponível',s.secHost.clam?'Verificação sob demanda · sem alteração dos arquivos':'Instalação automática indisponível',btn('Atualizar','refresh'))+
-    tabs('Painel','Detecções','Quarentena','Saci','Assinaturas','Vulnerabilidades')+[
-      box(select('secFolder','Pasta do Workspace','Verificação recursiva sem seguir links.',Object.keys(folders)),row('Verificação','Limite de 55 segundos.',s.secHost.clam?btn('Verificar agora','scan',true):''))+report(c,'scan'),
-      report(c,'scan')||note('Nenhuma verificação registrada.'),
-      note('Isolamento automático indisponível.'),
-      note('Integração com o menu do Saci indisponível.'),
-      note('Gerenciamento de assinaturas indisponível.'),
-      box(row('Pacotes e vulnerabilidades','Usa a base local do pkg audit, sem atualização pela rede.',btn('Revisar pacotes','probe:audit',true)))+report(c,'audit')
-    ][c.tab]
-}
 function check(c){
   const fields=[['packages','Integridade dos pacotes','Somas de verificação dos pacotes instalados via pkg.'],['disk','Saúde do armazenamento','Leitura SMART de até quatro discos compatíveis.'],['memory','Memória física','Inventário de memória física pelo FreeBSD.']]
   const [key,name,detail]=fields[c.tab]
@@ -80,6 +68,7 @@ export const pages={shield,wall,net,share,scan,check,log:c=>history(c)}
 export async function load(c){
   if(!Object.hasOwn(pages,c.current))return
   const [secHost,secDraft,secReports,secEvents]=await Promise.all(['/status','/firewall','/reports','/events'].map(p=>c.api(base+p)))
+  if(c.current==='scan')await loadAV(c)
   if(c.current==='wall'){
     c.s.pf=await c.api(base+'/firewall/live').catch(()=>null)
     if(c.s.pf?.phase==='pending')monitor(c)
@@ -147,10 +136,10 @@ export async function action(c,act){
     }
     case 'createRule':case 'edit':case 'createFor':case 'createService':return editor(c,a,k)
     case 'deleteRule':return c.ask('Excluir regra?',c.note('Remover o rascunho da conta.'),()=>{save(c,'rules/'+k,'DELETE').catch(e=>c.flash(e.message))},'Excluir')
-    case 'probe':case 'scan':{
-      const kind=a==='scan'?'scan':k
-      const result=await c.api(base+(a==='scan'?'/scan':'/integrity/'+kind),'POST',a==='scan'?{folder:folders[c.s.secFolder||'Downloads']}:undefined)
-      c.s.secReports[kind]=result
+    case 'av':return startAV(c,k)
+    case 'probe':{
+      const result=await c.api(base+'/integrity/'+k,'POST')
+      c.s.secReports[k]=result
       c.render()
     }
   }
