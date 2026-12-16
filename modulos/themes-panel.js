@@ -1,0 +1,104 @@
+import {defaults,pointer,pointers,applyAppearance} from '/paje-ui/js/core/Appearance.js'
+const endpoint='/api/settings/controls/appearance'
+const labels={
+ pt:'Cores|Ícones|Ponteiro|Escuro|Claro|Alto contraste|Destaque|Fundo|Superfície|Texto|Borda|Cantos|Espaçamento|Padrão|Retos|Suaves|Compacto|Amplo|Original|Monocromático|Vibrante|Tamanho|Sistema|Grafite|Neve|Lagoa|Âmbar|Aplicar|Restaurar padrão|Alterações aplicadas|Outras cores|Prévia|Título|Mova o mouse aqui|Restaurar esta aba|Erro ao salvar|Área de trabalho|Estilo|Teste o clique',
+ en:'Colors|Icons|Pointer|Dark|Light|High contrast|Accent|Background|Surface|Text|Border|Corners|Spacing|Default|Square|Soft|Compact|Spacious|Original|Monochrome|Vivid|Size|System|Graphite|Snow|Lagoon|Amber|Apply|Restore defaults|Changes applied|More colors|Preview|Title|Move the mouse here|Reset tab|Save failed|Desktop|Style|Test click',
+ es:'Colores|Iconos|Puntero|Oscuro|Claro|Alto contraste|Acento|Fondo|Superficie|Texto|Borde|Esquinas|Espaciado|Predeterminado|Rectos|Suaves|Compacto|Amplio|Original|Monocromático|Vibrante|Tamaño|Sistema|Grafito|Nieve|Laguna|Ámbar|Aplicar|Restaurar valores|Cambios aplicados|Más colores|Vista previa|Título|Mueve el ratón aquí|Restaurar pestaña|Error al guardar|Escritorio|Estilo|Probar clic'
+}
+const modes=['dark','light','high-contrast']
+const iconSources=['files.svg','firefox.png','store.svg','terminal.svg']
+const icons=()=>iconSources.map(file=>'<img alt="" src="/app/paje/icons/system/apps/'+file+'">').join('')
+export async function mount(root,{title,locale,esc}){
+ const t=(labels[locale]||labels.pt).split('|')
+ const response=await fetch(endpoint,{cache:'no-store'})
+ if(!response.ok)throw Error('HTTP '+response.status)
+ let draft=await response.json()||defaults()
+ draft.theme=document.documentElement.dataset.theme||draft.theme
+ const source=await (await fetch('/paje-ui/css/tokens.css')).text()
+ const tokens=selector=>Object.fromEntries([...source.split(selector+' {')[1].split('}')[0].matchAll(/(--paje-(?:color|volume|fs)-[\w-]+):\s*([^;]+)/g)].map(m=>[m[1],m[2]]))
+ const base=mode=>({...tokens(':root'),...(mode==='dark'?{}:tokens('[data-theme="'+mode+'"]'))})
+ const colors=mode=>({...base(mode),...draft.palettes[mode]})
+ let tab=0
+ root.className='appearance-page'
+ root.innerHTML=`<header class="section-heading"><h1>${esc(title)}</h1></header>
+ <div class="type-tabs" role="tablist">${[0,1,2].map(i=>`<button role="tab" data-tab="${i}">${t[i]}</button>`).join('')}</div>
+ <section role="tabpanel"></section><div class="type-buttons">
+ <button class="paje-btn" data-tab-reset>${t[34]}</button><button class="paje-btn" data-reset>${t[28]}</button><output role="status"></output>
+ <button class="paje-btn paje-btn-primary" data-apply>${t[27]}</button></div>`
+ const find=s=>root.querySelector(s)
+ const panel=find('section')
+ const status=find('output')
+ const buttons=(key,options)=>`<div class="appearance-choices">${options.map(([value,label,art=''])=>`<button data-field="${key}" data-value="${value}" aria-pressed="${draft[key]===value}">${art}<span>${label}</span></button>`).join('')}</div>`
+ function colorPage(){
+   const active=colors(draft.theme)
+   const main=['primary','bg','surface','text','border'].map(k=>'--paje-color-'+k)
+   function swatch(key,label){
+     const raw=active[key]
+     const value=raw.startsWith('var(')?active[raw.slice(4,-1)]:raw
+     return `<label><input type="color" data-token="${key}" value="${value}">${label}</label>`
+   }
+   return buttons('theme',modes.map((mode,i)=>{
+     const c=colors(mode)
+     return [mode,t[i+3],`<div class="appearance-mini" style="background:${c['--paje-color-bg']};color:${c['--paje-color-text']}"><b style="background:${c['--paje-color-surface']};border-color:${c['--paje-color-primary']}">Aa</b></div>`]
+   }))+`<div class="panel"><div class="appearance-swatches">${main.map((k,i)=>swatch(k,t[i+6])).join('')}</div>
+   <details><summary>${t[30]}</summary><div class="appearance-swatches">${Object.keys(active).filter(k=>!main.includes(k)).map(k=>swatch(k,k.slice(7))).join('')}</div></details>
+   <div class="type-options">${[[11,'radius',['native','square','soft'],[13,14,15]],[12,'spacing',['native','compact','roomy'],[13,16,17]]].map(([i,key,opts,names])=>`<label>${t[i]}<select class="paje-input" data-option="${key}">${opts.map((o,j)=>`<option value="${o}" ${draft[key]===o?'selected':''}>${t[names[j]]}</option>`).join('')}</select></label>`).join('')}</div></div>`
+ }
+ function render(){
+   root.querySelectorAll('[data-tab]').forEach((button,i)=>button.setAttribute('aria-selected',String(tab===i)))
+   let body
+   if(tab===0)body=colorPage()
+   if(tab===1)body=buttons('icons',['original','mono','vivid'].map((style,i)=>[style,t[18+i],'<div class="appearance-icons '+style+'">'+icons()+'</div>']))+
+    '<h3>'+t[21]+' · '+t[36]+'</h3>'+buttons('iconSize',[40,48,56].map(n=>[n,n+' px']))
+   if(tab===2)body=buttons('cursor',['system',...Object.keys(pointers)].map((style,i)=>[style,t[22+i],i?'<img width="36" height="36" src="'+pointer(style,36)+'" alt="">':'<span class="system-arrow">↖</span>']))+
+    (draft.cursor==='system'?'':'<h3>'+t[21]+'</h3>'+buttons('size',[24,32,40,48].map(n=>[n,n+' px'])))
+   panel.innerHTML=body+'<iframe title="'+t[31]+'" class="appearance-preview" sandbox="allow-same-origin"></iframe>'
+   const frame=find('iframe')
+   frame.onload=()=>{
+     preview()
+     const test=frame.contentDocument?.querySelector('button')
+     if(test)test.onclick=()=>{test.textContent='✓ '+t[38]}
+   }
+   frame.srcdoc=`<!doctype html><link rel="stylesheet" href="/paje-ui/css/tokens.css"><style>body{margin:0;display:grid;place-items:center;height:100vh;background:var(--paje-color-bg);color:var(--paje-color-text);font:14px var(--paje-font-sans)}div{display:flex;align-items:center;gap:var(--paje-space-3);padding:var(--paje-space-4);background:var(--paje-color-surface);border:1px solid var(--paje-color-border);border-radius:var(--paje-radius-lg)}button{background:var(--paje-color-primary);border:none;border-radius:var(--paje-radius-md);padding:var(--paje-space-2);cursor:pointer}img{width:var(--tribo-icon-size)}[data-icon-style=mono] img{filter:grayscale(1)}[data-icon-style=vivid] img{filter:saturate(1.55) contrast(1.06)}</style><div>${tab===1?icons():`<strong>${tab===0?t[32]:t[33]}</strong><button>${tab===0?t[27]:t[38]}</button>`}</div>`
+ }
+ function preview(){
+   const doc=find('iframe')?.contentDocument
+   if(!doc?.head)return
+   doc.documentElement.dataset.theme=draft.theme
+   applyAppearance(doc,draft,draft.theme)
+ }
+ root.onclick=async event=>{
+   const button=event.target.closest('button')
+   if(!button)return
+   status.textContent=''
+   const {field,value}=button.dataset
+   if(button.hasAttribute('data-apply')){
+     root.inert=true
+     status.textContent='…'
+     try{
+       const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(draft)})
+       if(!r.ok)throw Error('HTTP '+r.status)
+       status.textContent=t[29]
+     }catch(e){status.textContent=t[35]+' · '+e.message}
+     finally{root.inert=false}
+     return
+   }
+   if(field)draft[field]=typeof draft[field]==='number'?Number(value):value
+   if(button.hasAttribute('data-tab'))tab=Number(button.dataset.tab)
+   if(button.hasAttribute('data-tab-reset')){
+     if(tab===0)delete draft.palettes[draft.theme]
+     const keys=[['spacing','radius'],['icons','iconSize'],['cursor','size']][tab]
+     for(const key of keys)draft[key]=defaults()[key]
+   }
+   if(button.hasAttribute('data-reset'))draft=defaults()
+   render()
+ }
+ root.oninput=e=>{
+   const {token,option}=e.target.dataset
+   if(token)(draft.palettes[draft.theme]??={})[token]=e.target.value
+   if(option)draft[option]=e.target.value
+   status.textContent=''
+   preview()
+ }
+ render()
+}

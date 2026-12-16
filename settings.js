@@ -89,16 +89,23 @@ async function render(){
   $('#back').disabled=!history.length;
   navToggle.setAttribute('aria-label',t('title'));
   $('#breadcrumb').textContent=module?title(module):t(id==='quick'?'quick':'newUser');
-  if(['about','sound','fonts','network','mouse','keyboard','datetime'].includes(id)){
+  if(['about','sound','fonts','themes','network','mouse','keyboard','datetime'].includes(id)){
     content.textContent='…';
     try{
-      const page=await import(['about','sound','fonts'].includes(id)?'./modulos/'+id+'-panel.js':'./modulos/controls.js');
+      const page=await import(['about','sound','fonts','themes'].includes(id)?'./modulos/'+id+'-panel.js':'./modulos/controls.js');
       if(version!==generation)return;
       const root=document.createElement('section');
       content.replaceChildren(root);
       await page.mount(root,{id,locale,title:title(module),esc});
     }catch(error){
-      if(version===generation)content.textContent=t('failed')+' · '+error.message;
+      if(version!==generation)return
+      if(id==='themes' && (error instanceof TypeError || ['HTTP 403','HTTP 404'].includes(error.message))){
+        content.innerHTML='<header class="section-heading"><h1 id="desktop-section-title">'+esc(title(module))+'</h1></header><div id="desktop-control" data-section="themes"></div><p></p>'
+        content.querySelector('p').textContent=['Atualize o Tribo e reinicie a sessão para editar cores, ícones e ponteiros.','Update Tribo and restart your session to edit colors, icons and pointers.','Actualiza Tribo y reinicia la sesión para editar colores, iconos y punteros.'][index()]
+        parent.postMessage({type:'paje:settings-controls',section:id},location.origin)
+        return
+      }
+      content.textContent=t('failed')+' · '+error.message;
     }
     return;
   }
@@ -112,7 +119,7 @@ async function render(){
   }
   if(!['users','create-user','lock','energy'].includes(id)){
     content.innerHTML=id==='quick'?quick():moduleBody(module);
-    if(['desktop','region','dock','themes','wallpaper'].includes(id)){
+    if(['desktop','region','dock','wallpaper'].includes(id)){
       content.innerHTML='<header class="section-heading"><h1 id="desktop-section-title">'+esc(title(module))+'</h1></header><div id="desktop-control" data-section="'+id+'"></div>';
       const host=$('#desktop-control');
       host.textContent=['Abra pelo desktop Tribo atualizado','Open from the updated Tribo desktop','Abra desde el escritorio Tribo actualizado'][index()];
