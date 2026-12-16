@@ -1,3 +1,8 @@
+const spaces={
+ pt:['Áreas de trabalho','Abrir visão geral','Arraste uma janela para uma área na faixa superior. Use + para criar até oito áreas nesta sessão. Ao remover uma área, as janelas vão para a área vizinha.','Visão geral','Alternar área','Voltar ao desktop'],
+ en:['Workspaces','Open overview','Drag a window to a space at the top. Use + to create up to eight spaces for this session. Removing a space moves windows to a neighboring space.','Overview','Switch space','Back to desktop'],
+ es:['Escritorios','Abrir vista general','Arrastra una ventana a un escritorio de la fila superior. Usa + para crear hasta ocho escritorios en esta sesión. Al eliminar uno, sus ventanas pasan al escritorio vecino.','Vista general','Cambiar escritorio','Volver al escritorio']
+}
 import {strings,layouts} from './window-layouts.js'
 const endpoint='/api/settings/controls/windows'
 const labels={
@@ -22,6 +27,14 @@ export async function mount(root,{title,locale,esc}){
  function render(){
    $('nav').innerHTML=choices('tab',[0,1],0,tab)
    $('nav').innerHTML+='<button data-key="tab" data-value="2" aria-pressed="'+(tab===2)+'">'+text[0]+'</button>'
+   const words=spaces[locale]||spaces.pt
+   $('nav').innerHTML+='<button data-key="tab" data-value="3" aria-pressed="'+(tab===3)+'">'+words[0]+'</button>'
+   $('footer').hidden=tab===3
+   $('footer').style.display=tab===3?'none':''
+   if(tab===3){
+     $('section').innerHTML='<p>'+words[2]+'</p>'+['Super + Ctrl + ↑','Super + Ctrl + ← / →','Esc'].map((key,i)=>'<div><strong>'+words[3+i]+'</strong><kbd>'+key+'</kbd></div>').join('')+'<button data-overview>'+words[1]+'</button>'
+     return
+   }
    if(tab===2)return layouts($('section'),draft,text,()=>status.textContent=t[24])
    if(!tab){
      const fields=[['focus',2,['click','hover']],['double',5,['maximize','minimize','none']],['buttons',9,['left','right']],['opening',12,['cascade','center']]]
@@ -48,6 +61,11 @@ export async function mount(root,{title,locale,esc}){
    if(!b)return
    const d=b.dataset
    if(d.key==='tab'){tab=Number(d.value);render();return}
+   if('overview' in d){
+     const {globalEventBus}=await import('/paje-ui/js/core/EventBus.js')
+     globalEventBus.emit('tribo:space',{action:'show'})
+     return
+   }
    if('save' in d){
      root.inert=true
      try{
