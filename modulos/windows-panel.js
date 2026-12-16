@@ -13,7 +13,7 @@ const labels={
 export async function mount(root,{title,locale,esc}){
  const t=(labels[locale]||labels.pt).split('|')
  const text=(strings[locale]||strings.pt).split('|')
- const defaults={focus:'click',double:'maximize',buttons:'left',opening:'cascade',snap:true,preview:true,corners:true,gap:8,remember:true,dividers:true,horizontal:50,vertical:50,layouts:[]}
+ const defaults={restoreSession:false,focus:'click',double:'maximize',buttons:'left',opening:'cascade',snap:true,preview:true,corners:true,gap:8,remember:true,dividers:true,horizontal:50,vertical:50,layouts:[]}
  const response=await fetch(endpoint,{cache:'no-store'})
  if(!response.ok)throw Error('HTTP '+response.status)
  let draft={...defaults,layouts:[],...await response.json()},tab=0
@@ -29,10 +29,14 @@ export async function mount(root,{title,locale,esc}){
    $('nav').innerHTML+='<button data-key="tab" data-value="2" aria-pressed="'+(tab===2)+'">'+text[0]+'</button>'
    const words=spaces[locale]||spaces.pt
    $('nav').innerHTML+='<button data-key="tab" data-value="3" aria-pressed="'+(tab===3)+'">'+words[0]+'</button>'
-   $('footer').hidden=tab===3
-   $('footer').style.display=tab===3?'none':''
+
    if(tab===3){
-     $('section').innerHTML='<p>'+words[2]+'</p>'+['Super + Ctrl + ↑','Super + Ctrl + ← / →','Esc'].map((key,i)=>'<div><strong>'+words[3+i]+'</strong><kbd>'+key+'</kbd></div>').join('')+'<button data-overview>'+words[1]+'</button>'
+     const [label,hint]=({
+       pt:['Restaurar áreas e janelas ao entrar','Reabre os aplicativos web do Tribo na última posição, inclusive após uma queda de energia. Não recupera edições não salvas. Desativar e salvar apaga a sessão guardada.'],
+       en:['Restore workspaces and windows at sign-in','Reopens Tribo web apps in their last positions, even after a power outage. Unsaved edits are not restored. Turn off and save to delete the saved session.'],
+       es:['Restaurar escritorios y ventanas al iniciar sesión','Vuelve a abrir las aplicaciones web de Tribo en su posición anterior, incluso después de un corte de energía. No recupera cambios sin guardar. Desactiva y guarda para borrar la sesión.']
+     })[locale]||['Restore workspaces','']
+     $('section').innerHTML='<label><strong>'+label+'</strong><input type="checkbox" data-option="restoreSession" '+(draft.restoreSession?'checked':'')+'></label><p>'+hint+'</p><p>'+words[2]+'</p>'+['Super + Ctrl + ↑','Super + Ctrl + ← / →','Esc'].map((key,i)=>'<div><strong>'+words[3+i]+'</strong><kbd>'+key+'</kbd></div>').join('')+'<button data-overview>'+words[1]+'</button>'
      return
    }
    if(tab===2)return layouts($('section'),draft,text,()=>status.textContent=t[24])
