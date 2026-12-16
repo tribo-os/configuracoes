@@ -43,8 +43,8 @@ function wall(c){
   const message=box(row('Rascunho '+s.secDraft.version,live?labels[live.phase]:'Atualize o serviço do sistema para aplicar regras.',actions))+
     note(pending?'Reversão automática às '+new Date(live.expires*1000).toLocaleTimeString()+'. Verifique o acesso pelo navegador e por uma nova conexão SSH antes de confirmar.':'A primeira regra ativa correspondente vence. Os demais pacotes passam. Portas administrativas e tráfego local do computador são preservados.')
   return tabs('Estado','Serviços','Regras','Eventos')+[
-    hero('wall','PF · '+(h.pf==null?'estado desconhecido':h.pf?'ativo':'desativado'),h.pf_tools?'FreeBSD · pfctl disponível':'pfctl indisponível',tools(btn('Atualizar','refresh'),activate))+
-    box(row('Entrada e saída','Regras do computador',c.badge(h.pf?'PF ativo':'PF inativo')),row('Proteção de acesso','Portas de administração reservadas.'))+create+message,
+    hero('wall',h.pf===true?'<span class="pf-active">PF · ativo</span>':'PF · '+(h.pf==null?'estado desconhecido':'desativado'),h.pf_tools?'FreeBSD · pfctl disponível':'pfctl indisponível',tools(btn('Atualizar','refresh'),activate))+
+    box(row('Entrada e saída','Regras do computador',state(c,h.pf,'PF ativo','PF inativo')),row('Proteção de acesso','Portas de administração reservadas.'))+create+message,
     tools(title('Catálogo de serviços'),btn('Adicionar serviço','createService',true))+
     box(...Object.entries(s.secDraft.services).map(([k,x])=>row(encode(x.name),encode(x.proto+' '+x.port+' · '+x.desc),btn('Criar regra','createFor:'+k)))),
     create+message+ruleTable(c,'Entrada')+ruleTable(c,'Saída'),
