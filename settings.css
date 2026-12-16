@@ -113,3 +113,7 @@ tribo-monitor fieldset{display:grid;gap:.8rem;max-width:32rem;padding:1rem;borde
 .type-sample{font-size:1.45rem;line-height:1.4;padding-block:var(--paje-space-4);overflow-wrap:anywhere;white-space:pre-wrap}
 .font-page form{max-width:860px;width:100%;box-sizing:border-box}
 .sidebar .group-toggle,.sidebar .nav-item{height:auto;line-height:1.35;white-space:normal;overflow-wrap:anywhere}.sidebar .group-items{height:auto}
+.sidebar .nav-icon{white-space:nowrap;overflow-wrap:normal}
+.type-gallery{align-items:stretch}
+.type-gallery article{display:flex;flex-direction:column}
+.type-gallery .type-sample{flex:1}
