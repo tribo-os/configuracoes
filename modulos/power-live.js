@@ -16,11 +16,37 @@ async function legacy(path,body){
   return response.json()
 }
 
+const pausePath='/lock/pause'
+function reflectPause(s,p){
+  s.pause=p
+  s.pauseEnabled=p.enabled
+  s.pauseDelay=label(p.minutes)
+  s.pausePassword=p.password
+}
+function breakPanel(c){
+  const {s,title,box,note,btn,toggle,select,row,badge}=c
+  const heading=title('Pausa de trabalho')
+  if(!s.pause)return heading+note('O serviço de pausa requer a atualização do Tribo OS.')
+  if(!s.pause.installed)return heading+box(row('Pausa','Instale o aplicativo opcional Pausa pela Loja para exibir uma paisagem animada.',badge('Não instalado')))
+  if(location.protocol!=='http:')return heading+note('Configure a pausa no computador local.')
+  return heading+box(
+    toggle('pauseEnabled','Pausa automática','Cobre o desktop sem fechar ou minimizar as janelas.'),
+    select('pauseDelay','Após inatividade','Tempo sem usar o mouse ou teclado.',[1,3,5,10,15,30,60].map(label)),
+    toggle('pausePassword','Exigir senha ao voltar',s.pausePassword?'Bloqueia a sessão de verdade e encerra o acesso remoto.':'Qualquer pessoa poderá voltar à sessão sem senha.'),
+    row('Paisagem animada','Mova o mouse ou pressione uma tecla para exibir o botão de retorno.',btn('Testar pausa','pause-test',true)))+
+    (s.lockPolicy.idle_minutes?note('O bloqueio de segurança continua valendo após '+s.lockDelay+', mesmo durante a pausa.'):'')
+}
+
 export async function load(c){
   if(!['power','lock'].includes(c.current))return
   const [appearance,policy,hardware]=await Promise.all([
     c.api('/lock/appearance'),legacy('policy'),legacy('energy').catch(()=>({}))
   ])
+  if(c.current==='power'){
+    c.s.pause=null
+    const prefs=await c.api(pausePath).catch(()=>null)
+    if(prefs)reflectPause(c.s,prefs)
+  }
   Object.assign(c.s,{
     lockPolicy:policy,lockHardware:hardware,lockDelay:label(policy.idle_minutes),
     lockWallpaper:Object.keys(backgrounds).find(k=>backgrounds[k]===appearance.wallpaper),
@@ -36,6 +62,7 @@ function power(c){
   const info=hw.ac==='1'?'Energia externa':hw.ac==='0'?'Bateria':'Fonte não identificada'
   return c.hero('power','Energia',info,Number(hw.battery)>=0&&hw.battery!=null?badge(hw.battery+'%'):'')+
     note('O painel não agenda desligamento de tela, parada de disco, suspensão ou hibernação.')+
+    breakPanel(c)+
     title('Tela e armazenamento')+box(row('Apagar tela','Temporizador do Tribo',badge('Não agendado')),row('Colocar disco em espera','Temporizador do Tribo',badge('Não agendado')))+
     title('Computador')+box(row('Suspender','Estados ACPI · '+c.encode(hw.sleep||'indisponíveis'),badge('Não agendado')),row('Hibernar','',badge('Não agendado')),
       row('Bloqueio por inatividade',s.lockDelay,link('Configurar','lock')))
@@ -92,6 +119,23 @@ function confirmDelay(c){
 }
 
 export async function action(c,act){
+  if(act==='pause-test'){
+    const preview=()=>parent.postMessage({type:'tribo:pause-test'},location.origin)
+    if(c.s.pausePassword)c.ask('Testar pausa com senha?',c.note('A sessão será bloqueada e será necessário entrar novamente.'),preview,'Bloquear e testar')
+    else preview()
+    return
+  }
+  if(act==='change'&&c.el.dataset.k?.startsWith('pause')){
+    const s=c.s
+    try{
+      reflectPause(s,await c.api(pausePath,'PUT',{enabled:s.pauseEnabled,minutes:minutes(s.pauseDelay),password:s.pausePassword}))
+      parent.postMessage({type:'paje:idle-update'},location.origin)
+      c.flash('Pausa atualizada')
+    }catch(e){reflectPause(s,s.pause);throw e}
+    finally{c.render()}
+    return
+  }
+
   if(act==='lock-now'){
     parent.postMessage({type:'paje:screen-cover'},location.origin)
     return
