@@ -37,11 +37,13 @@ function wall(c){
   const live=s.pf
   const pending=live?.phase==='pending'
   const labels={idle:'Sem teste em andamento',checking:'Validando',busy:'Outro administrador está testando',pending:'Aguardando confirmação',confirmed:'Revisão '+live?.version+' confirmada',reverted:'Política anterior restaurada',offline:'SSH ou desktop indisponível',external:'Configuração externa detectada. Nenhuma alteração.',failed:'O PF recusou a configuração',recovery_error:'Falha na restauração. Confira o console local.'}
-  const actions=pending?tools(btn('Reverter agora','pf:rollback'),btn('Confirmar e salvar','pf:confirm',true)):live?btn('Testar e aplicar','pf:apply',true):''
+  const canTest=live&&h.pf_tools&&!['checking','busy','pending','external','recovery_error'].includes(live.phase)
+  const activate=canTest&&!h.pf?btn('Ativar PF','pf:apply',true):''
+  const actions=pending?tools(btn('Reverter agora','pf:rollback'),btn('Confirmar e salvar','pf:confirm',true)):canTest&&h.pf?btn('Testar e aplicar','pf:apply',true):c.tab===2?activate:''
   const message=box(row('Rascunho '+s.secDraft.version,live?labels[live.phase]:'Atualize o serviço do sistema para aplicar regras.',actions))+
     note(pending?'Reversão automática às '+new Date(live.expires*1000).toLocaleTimeString()+'. Verifique o acesso pelo navegador e por uma nova conexão SSH antes de confirmar.':'A primeira regra ativa correspondente vence. Os demais pacotes passam. Portas administrativas e tráfego local do computador são preservados.')
   return tabs('Estado','Serviços','Regras','Eventos')+[
-    hero('wall','PF · '+(h.pf==null?'estado desconhecido':h.pf?'ativo':'desativado'),h.pf_tools?'FreeBSD · pfctl disponível':'pfctl indisponível',btn('Atualizar','refresh'))+
+    hero('wall','PF · '+(h.pf==null?'estado desconhecido':h.pf?'ativo':'desativado'),h.pf_tools?'FreeBSD · pfctl disponível':'pfctl indisponível',tools(btn('Atualizar','refresh'),activate))+
     box(row('Entrada e saída','Regras do computador',c.badge(h.pf?'PF ativo':'PF inativo')),row('Proteção de acesso','Portas de administração reservadas.'))+create+message,
     tools(title('Catálogo de serviços'),btn('Adicionar serviço','createService',true))+
     box(...Object.entries(s.secDraft.services).map(([k,x])=>row(encode(x.name),encode(x.proto+' '+x.port+' · '+x.desc),btn('Criar regra','createFor:'+k)))),
@@ -126,7 +128,12 @@ export async function action(c,act){
   const [a,k]=act.split(':')
   switch(a){
     case 'pf':
-      if(k==='apply')return c.ask('Testar regras no computador?',c.note('O rascunho substituirá todas as regras do painel durante 60 segundos. Sem confirmação, a política anterior volta automaticamente. Conexões existentes podem continuar ativas.'),()=>applyPolicy(c,k),'Iniciar teste')
+      if(k==='apply'){
+        const active=c.s.secHost.pf
+        const count=Object.values(c.s.secDraft.rules).filter(rule=>rule.enabled).length
+        const summary=count?'Regras habilitadas no rascunho: '+count+'.':'Não há regras habilitadas. O tráfego continuará permitido.'
+        return c.ask(active?'Testar regras no computador?':'Ativar o firewall PF?',c.note(summary)+c.note('O teste substitui as regras do painel por 60 segundos. Confira o SSH e o navegador antes de confirmar e salvar para os próximos inícios. Sem confirmação, o estado anterior será restaurado.'),()=>applyPolicy(c,k),active?'Iniciar teste':'Ativar por 60 segundos')
+      }
       return applyPolicy(c,k)
     case 'refresh':await load(c);return c.render()
     case 'change':return c.render()
