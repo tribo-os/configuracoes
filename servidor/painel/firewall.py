@@ -44,8 +44,8 @@ def admin(user):
 def compile_pf(draft, interfaces):
     ports=', '.join(map(str,sorted(PROTECTED)))
     lines=[guard.MARK.rstrip(),'set skip on lo0',
-           'pass in quick proto tcp to (self) port { '+ports+' } keep state',
-           'pass out quick proto tcp from (self) port { '+ports+' } flags any keep state']
+           'pass in quick proto tcp to (self) port { '+ports+' } flags any no state',
+           'pass out quick proto tcp from (self) port { '+ports+' } flags any no state']
     for rule in draft.rules.values():
         if not rule.enabled:
             continue

@@ -60,9 +60,11 @@ def snapshot():
 
 def healthy():
     try:
-        with socket.create_connection(('127.0.0.1',22),1) as ssh:
-            if not ssh.recv(128).startswith(b'SSH-2.0-'):
-                return False
+        # Do not trigger sshd PerSourcePenalties with repeated unauthenticated sessions.
+        listeners=command('/usr/bin/sockstat','-4l','-p','22').splitlines()
+        if not any(len(f)>5 and f[1]=='sshd' and f[5].endswith(':22')
+                   and not f[5].startswith('127.') for f in map(str.split,listeners)):
+            return False
         cert='/var/db/tribo-lan/cert.pem'
         ctx=ssl.create_default_context(cafile=cert)
         from cryptography import x509
@@ -72,7 +74,7 @@ def healthy():
             with ctx.wrap_socket(raw,server_hostname=name) as web:
                 web.sendall(b'GET /api/health HTTP/1.0\r\nHost: localhost\r\n\r\n')
                 return web.recv(256).split()[1] in (b'200',b'401',b'403')
-    except (OSError,IndexError,KeyError,ValueError):
+    except (OSError,IndexError,KeyError,ValueError,subprocess.SubprocessError):
         return False
 
 
@@ -137,7 +139,7 @@ def supervise(job):
                     changed=False
                     return status('confirmed')
                 break
-            time.sleep(.5)
+            time.sleep(1)
     except ValueError:
         if not changed:
             return status('external')
