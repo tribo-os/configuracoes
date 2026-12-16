@@ -9,6 +9,7 @@ import subprocess
 import sys
 from threading import Thread, Lock, Timer
 import time
+import tempfile
 from typing import Literal
 from uuid import uuid4
 
@@ -135,7 +136,7 @@ class Task:
         self.stage(0,'Conferindo espaço e dependências')
         if shutil.disk_usage('/var').free<1024**3:
             raise RuntimeError('Libere pelo menos 1 GiB antes da instalação.')
-        self.execute([PKG,'install','-Un','clamav'])
+        self.execute([PKG,'rquery','-U','%n-%v','clamav'])
         self.stage(1,'Baixando ClamAV e dependências')
         self.execute([PKG,'fetch','-Uyd','clamav'])
         self.stage(2,'Instalando e validando o pacote')
@@ -152,7 +153,12 @@ class Task:
             DATA.mkdir(mode=0o755)
             os.chown(DATA,account.pw_uid,account.pw_gid)
         if DATA.is_symlink() or not DATA.is_dir():raise RuntimeError('Diretório de assinaturas inválido.')
-        self.execute([FRESH,'--stdout','--datadir='+str(DATA)],account)
+        # Configuração própria para execução avulsa, sem depender do daemon clamd.
+        with tempfile.NamedTemporaryFile(mode='w',dir='/var/run',prefix='tribo-freshclam-') as config:
+            config.write('DatabaseDirectory /var/db/clamav\nDatabaseOwner clamav\nDatabaseMirror database.clamav.net\n')
+            config.flush()
+            os.fchmod(config.fileno(),0o644)
+            self.execute([FRESH,'--stdout','--config-file='+config.name],account)
         self.stage(n+1,'Conferindo a base de assinaturas')
         if not ready():raise RuntimeError('Assinaturas incompletas. Tente atualizar novamente.')
         self.execute([CLAM,'--version'],account)

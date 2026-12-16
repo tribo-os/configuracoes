@@ -35,4 +35,6 @@ class Antivirus(TestCase):
         with patch.object(task,'execute') as cmd,patch.object(task,'save'),patch.object(av,'installed',return_value=True),patch.object(task,'update') as update:
             task.install()
             self.assertEqual(cmd.call_count,4)
+            self.assertEqual(cmd.call_args_list[0].args[0][1],'rquery')
+            self.assertEqual(cmd.call_args_list[2].args[0][1:],[ 'install','-Uy','clamav'])
             update.assert_called_once_with(3)
