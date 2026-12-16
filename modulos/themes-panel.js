@@ -1,3 +1,4 @@
+import * as appearance from '/paje-ui/js/core/Appearance.js'
 import {gallery} from './pointer-gallery.js'
 import {defaults,pointer,pointers,applyAppearance} from '/paje-ui/js/core/Appearance.js'
 const endpoint='/api/settings/controls/appearance'
@@ -19,6 +20,18 @@ export async function mount(root,{title,locale,esc}){
  const tokens=selector=>Object.fromEntries([...source.split(selector+' {')[1].split('}')[0].matchAll(/(--paje-(?:color|volume|fs)-[\w-]+):\s*([^;]+)/g)].map(m=>[m[1],m[2]]))
  const base=mode=>({...tokens(':root'),...(mode==='dark'?{}:tokens('[data-theme="'+mode+'"]'))})
  const colors=mode=>({...base(mode),...draft.palettes[mode]})
+ const customAvailable=!!appearance.pointerColors
+ const custom=({pt:['Personalizado','Cor do ponteiro','Contorno automático','Use seis dígitos hexadecimais.'],en:['Custom','Pointer color','Automatic outline','Use six hexadecimal digits.'],es:['Personalizado','Color del puntero','Contorno automático','Usa seis dígitos hexadecimales.']})[locale]
+ const hex=/^#[0-9a-f]{6}$/i
+ const customColor=()=>draft.cursorColor||'#a477ff'
+ function customControls(){
+   const color=customColor()
+   return `<div class="cursor-color">
+    <label>${custom[1]} <input type="color" value="${color}" data-tint></label>
+    <input class="paje-input" type="text" value="${color}" maxlength="7" aria-label="HEX" data-hex spellcheck="false">
+    <small>${custom[2]}</small>
+   </div>`
+ }
  let tab=0
  root.className='appearance-page'
  root.innerHTML=`<header class="section-heading"><h1>${esc(title)}</h1></header>
@@ -51,8 +64,17 @@ export async function mount(root,{title,locale,esc}){
    if(tab===0)body=colorPage()
    if(tab===1)body=buttons('icons',['original','mono','vivid'].map((style,i)=>[style,t[18+i],'<div class="appearance-icons '+style+'">'+icons()+'</div>']))+
     '<h3>'+t[21]+' · '+t[36]+'</h3>'+buttons('iconSize',[40,48,56].map(n=>[n,n+' px']))
-   if(tab===2)body=buttons('cursor',['system',...Object.keys(pointers)].map((style,i)=>[style,t[22+i],i?'<img width="36" height="36" src="'+pointer(style,36)+'" alt="">':'<span class="system-arrow">↖</span>']))+
-    (draft.cursor==='system'?'':'<h3>'+t[21]+'</h3>'+buttons('size',[24,32,40,48].map(n=>[n,n+' px'])))
+   if(tab===2){
+     const choices=['system',...Object.keys(pointers)]
+     if(customAvailable)choices.push('custom')
+     body=buttons('cursor',choices.map((style,i)=>{
+       const name=style==='custom'?custom[0]:t[22+i]
+       const color=style==='custom'?customColor():style
+       return [style,name,i?'<img width="36" height="36" src="'+pointer(color,36)+'" alt="">':'<span class="system-arrow">↖</span>']
+     }))
+     if(draft.cursor==='custom')body+=customControls()
+     if(draft.cursor!=='system')body+='<h3>'+t[21]+'</h3>'+buttons('size',[24,32,40,48].map(n=>[n,n+' px']))
+   }
    if(tab===2){panel.innerHTML=body;gallery(panel,draft,locale);return}
    panel.innerHTML=body+'<iframe title="'+t[31]+'" class="appearance-preview" sandbox="allow-same-origin"></iframe>'
    const frame=find('iframe')
@@ -75,6 +97,7 @@ export async function mount(root,{title,locale,esc}){
    status.textContent=''
    const {field,value}=button.dataset
    if(button.hasAttribute('data-apply')){
+     if(find('[data-hex]')&&!find('[data-hex]').reportValidity())return
      root.inert=true
      status.textContent='…'
      try{
@@ -85,17 +108,35 @@ export async function mount(root,{title,locale,esc}){
      finally{root.inert=false}
      return
    }
+   if(field==='cursor'&&value==='custom')draft.cursorColor=customColor()
    if(field)draft[field]=typeof draft[field]==='number'?Number(value):value
    if(button.hasAttribute('data-tab'))tab=Number(button.dataset.tab)
    if(button.hasAttribute('data-tab-reset')){
      if(tab===0)delete draft.palettes[draft.theme]
-     const keys=[['spacing','radius'],['icons','iconSize'],['cursor','size']][tab]
+     const keys=[['spacing','radius'],['icons','iconSize'],['cursor','size','cursorColor']][tab]
      for(const key of keys)draft[key]=defaults()[key]
    }
    if(button.hasAttribute('data-reset'))draft=defaults()
    render()
  }
  root.oninput=e=>{
+   if(e.target.matches('[data-tint],[data-hex]')){
+     const input=find('[data-hex]')
+     const value=e.target.value.trim()
+     const color=value.startsWith('#')?value:'#'+value
+     input.setCustomValidity(hex.test(color)?'':custom[3])
+     if(!hex.test(color)){status.textContent=custom[3];return}
+     status.textContent=''
+     draft.cursorColor=color
+     if(e.target!==input)input.value=color
+     else find('[data-tint]').value=color
+     find('[data-value=custom] img').src=pointer(color,36)
+     const previous=find('.cursor-list').scrollTop
+     find('.cursor-library').remove()
+     gallery(panel,draft,locale)
+     find('.cursor-list').scrollTop=previous
+     return
+   }
    const {token,option}=e.target.dataset
    if(token)(draft.palettes[draft.theme]??={})[token]=e.target.value
    if(option)draft[option]=e.target.value

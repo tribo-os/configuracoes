@@ -149,3 +149,9 @@ tribo-monitor fieldset{display:grid;gap:.8rem;max-width:32rem;padding:1rem;borde
 .cursor-list button img{max-width:100%}
 .appearance-page .type-buttons:has([data-apply]){position:sticky;bottom:0;background:var(--paje-color-bg);padding:8px 0}
 @media(max-width:540px){.cursor-library{grid-template-columns:1fr}.cursor-stage{height:90px}.cursor-library aside{display:grid;grid-template-columns:100px 1fr;column-gap:12px}.cursor-stage{grid-row:span 3;margin:0}}
+.cursor-color,.cursor-color label{display:flex;flex-wrap:wrap;align-items:center;gap:var(--paje-space-3)}
+.cursor-color{padding:var(--paje-space-3);border-radius:var(--paje-radius-md);background:var(--paje-color-surface)}
+.cursor-color input[type=color]{width:44px;height:34px;padding:0;border:0;background:transparent;cursor:pointer}
+.cursor-color [data-hex]{max-width:10ch;font-family:var(--paje-font-mono);box-sizing:content-box}
+.cursor-color small{color:var(--paje-color-text-muted)}
+.cursor-color input:invalid{border-color:var(--paje-color-danger)}

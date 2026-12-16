@@ -12,7 +12,7 @@ const groups=[
 export function gallery(panel,draft,locale){
  const i=({pt:0,en:1,es:2})[locale]||0
  const translate=s=>s.split('|')[i]
- const theme=draft.cursor
+ const theme=draft.cursor==='custom'?draft.cursorColor:draft.cursor
  const native=theme==='system'
  const section=document.createElement('div')
  section.className='cursor-library'
@@ -30,6 +30,7 @@ export function gallery(panel,draft,locale){
  function show(kind){
    const item=records.get(kind)
    active=kind
+   panel.dataset.sampleKind=kind
    for(const [id,record] of records)record.el.setAttribute('aria-pressed',String(kind===id))
    section.querySelector('strong').textContent=item.label
    section.querySelector('p').textContent=item.hint
@@ -77,7 +78,7 @@ export function gallery(panel,draft,locale){
  }
  stage.onlostpointercapture=()=>{drag=null;picture.style.transform='';show('grab')}
  panel.append(section)
- show('grab')
+ show(panel.dataset.sampleKind||'grab')
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
    const timer=setInterval(()=>{
      if(!section.isConnected)return clearInterval(timer)
