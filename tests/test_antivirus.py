@@ -8,8 +8,20 @@ from servidor.painel import antivirus as av, clam_vault
 
 class Antivirus(TestCase):
     def test_path(self):
-        for path in ['','@system/etc','Documents/../a','/tmp/x','Music/.config','Music/a\n']:
+        for path in ['','@workspace/..','@workspace/etc','@system/etc','Documents/../a','/tmp/x','Music/.config','Music/a\n']:
             with self.assertRaises(ValidationError):av.Command(operation='scan',path=path)
+
+    def test_whole_workspace(self):
+        item=av.Command(operation='scan',path='@workspace')
+        task=av.Task('test',item)
+        with patch.object(av,'ready',return_value=True),patch.object(av,'installed',return_value=True),patch.object(Path,'is_dir',return_value=True),patch.object(task,'save'),patch.object(av.pwd,'getpwnam'),patch.object(task,'execute',return_value=0) as run:
+            task.job.lines.append('Scanned files: 1')
+            task.scan()
+            args=run.call_args.args[0]
+            self.assertEqual(args[-1],'/home/test/Workspace')
+            self.assertIn('--recursive',args)
+            self.assertIn('--follow-dir-symlinks=0',args)
+            self.assertIn('--cross-fs=no',args)
 
     def test_vault(self):
         with TemporaryDirectory() as tmp:

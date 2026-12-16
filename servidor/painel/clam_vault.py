@@ -11,7 +11,7 @@ FLAGS=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW
 
 def move(home,path,key,restore):
     parts=path.split('/')
-    if any(not x or x.startswith('.') for x in parts) or not path.isprintable():
+    if any(x in ('','.','..') for x in parts) or not path.isprintable():
         raise ValueError()
     if len(key)!=32 or any(x not in '0123456789abcdef' for x in key):
         raise ValueError()

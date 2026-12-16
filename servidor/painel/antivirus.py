@@ -22,6 +22,7 @@ from .security_native import CLAM, PKG
 router=APIRouter(prefix='/security/clamav',tags=['Proteção · ClamAV'])
 FRESH='/usr/local/bin/freshclam'
 DATA=Path('/var/db/clamav')
+WORKSPACE='@workspace'
 KEY='clamav.last'
 gate=Lock()
 running=None
@@ -36,6 +37,8 @@ class Command(BaseModel):
     @model_validator(mode='after')
     def check_path(self):
         if self.operation=='scan':
+            if self.path==WORKSPACE:
+                return self
             parts=self.path.split('/')
             if (parts[0] not in folders or any(not x or x.startswith('.') for x in parts)
                 or not self.path.isprintable()):
@@ -166,7 +169,11 @@ class Task:
     def scan(self):
         self.stage(0,'Validando item do Workspace')
         if not installed() or not ready():raise RuntimeError('Instale e atualize o ClamAV antes da verificação.')
-        target=Path('/home')/self.user/'Workspace'/self.job.path
+        workspace=Path('/home')/self.user/'Workspace'
+        target=workspace if self.job.path==WORKSPACE else workspace/self.job.path
+        if target==workspace and not workspace.is_dir():
+            raise RuntimeError('Workspace indisponível.')
+        self.line('Destino: Workspace inteiro' if target==workspace else 'Destino: '+self.job.path)
         if target.resolve()!=target or not (target.is_file() or target.is_dir()):
             raise RuntimeError('Item indisponível ou link simbólico.')
         self.stage(1,'Carregando assinaturas e verificando arquivos')
@@ -271,7 +278,9 @@ def isolate(user:User,value:Selection)->list[VaultItem]:
         if running or last.get('id')!=value.scan_id or value.index>=len(last['detections']):
             raise HTTPException(409,'Verifique novamente a pasta.')
         path=last['detections'][value.index].rsplit(': ',1)[0]
-        if path!=last['path'] and not path.startswith(last['path']+'/'):
+        if not path.isprintable() or any(x in ('','.','..') for x in path.split('/')):
+            raise HTTPException(409,'Caminho inválido.')
+        if last['path']!=WORKSPACE and path!=last['path'] and not path.startswith(last['path']+'/'):
             raise HTTPException(409,'Detecção fora da seleção.')
         items=vault(user)
         item=dict(path=path,key=uuid4().hex,at=now())

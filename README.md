@@ -104,3 +104,5 @@ O serviço principal instala o pacote do FreeBSD sob solicitação de administra
 | POST | /api/settings/panel/security/clamav/quarantine/{key}/restore | Restaurar no local original sem sobrescrever |
 
 A quarentena guarda arquivos da conta em /home/USUARIO/.tribo-quarantine, fora do Workspace, e exige que origem e destino estejam no mesmo sistema de arquivos. A integração do Saci 0.1.17 requer a ponte do desktop atualizada.
+
+Na versão 0.2.5, scan aceita o valor reservado @workspace para verificar a raiz da conta e suas subpastas, inclusive pastas criadas pelo usuário. A verificação não segue links simbólicos nem atravessa sistemas de arquivos montados.

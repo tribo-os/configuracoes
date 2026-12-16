@@ -1,12 +1,12 @@
 const endpoint='/security/clamav'
-const folders={Downloads:'Downloads',Documentos:'Documents',Imagens:'Pictures',Músicas:'Music',Vídeos:'Videos',Projetos:'Projects',Livros:'Books','Área de trabalho':'Desktop','Modelos 3D':'Models3D'}
+const folders={'Workspace inteiro':'@workspace',Downloads:'Downloads',Documentos:'Documents',Imagens:'Pictures',Músicas:'Music',Vídeos:'Videos',Projetos:'Projects',Livros:'Books','Área de trabalho':'Desktop','Modelos 3D':'Models3D'}
 const labels={install:'Instalação',update:'Atualização de assinaturas',scan:'Verificação'}
 const ready=a=>['daily','main'].every(k=>a.signatures.some(name=>name.startsWith(k+'.')))
 
 function progress(c,j){
   if(!j)return ''
   const log=j.lines.map(c.encode).join('\n')
-  return c.box(c.row(labels[j.operation],c.encode(j.step),c.badge(j.completed+' / '+j.total+' etapas')),
+  return c.box(c.row(labels[j.operation]+(j.path==='@workspace'?' · Workspace inteiro':''),c.encode(j.step),c.badge(j.completed+' / '+j.total+' etapas')),
     '<div style="padding:0 16px 14px"><progress aria-label="Etapas concluídas" style="width:100%;accent-color:var(--paje-color-primary)" max="'+j.total+'" value="'+j.completed+'"></progress>'+
     '<details open id="av-details"><summary>Log da operação · '+c.encode(new Date(j.started).toLocaleString())+'</summary>'+
     '<pre role="log" tabindex="0" style="max-height:170px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9em" id="av-log">'+log+'</pre></details></div>')
@@ -22,11 +22,11 @@ export function scan(c){
   const last=a.scan
   const before=hero('scan',status,a.busy?'Operação em andamento':a.signatures.join(' · ')||'Base local indisponível',a.busy?'':main)
   const target=s.avTarget
-  const result=last?box(row(encode(last.path),encode(last.step),c.badge(String(last.detections.length)+' detecções listadas')),
+  const result=last?box(row(last.path==='@workspace'?'Workspace inteiro':encode(last.path),encode(last.step),c.badge(String(last.detections.length)+' detecções listadas')),
     ...last.detections.map((item,i)=>row(encode(item),'',s.vault.some(x=>item.startsWith(x.path+': '))?c.badge('Isolado'):btn('Isolar','av:isolate-'+i)))):note('Nenhuma verificação registrada.')
   return before+tabs('Painel','Detecções','Quarentena','Saci','Assinaturas','Vulnerabilidades')+
     (a.busy||[0,4].includes(c.tab)?progress(c,job):'')+[
-    box(target?row('Selecionado no Saci',encode(target),btn('Trocar pasta','av:clear')):select('secFolder','Pasta do Workspace','Verificação recursiva sem seguir links.',Object.keys(folders)),
+    box(target?row('Selecionado no Saci',encode(target),btn('Trocar pasta','av:clear')):select('secFolder','Local da verificação','Workspace inteiro inclui a raiz e todas as subpastas, sem seguir links.',Object.keys(folders)),
       row('Verificação','Os arquivos originais serão preservados.',a.installed&&ready(a)&&!a.busy?btn('Verificar agora','av:scan',true):''))+
       note('Você pode fechar o painel e voltar para acompanhar o progresso.'),
     result+(a.busy?'':progress(c,last)),
@@ -64,6 +64,7 @@ function monitor(c){
 export async function loadAV(c){
   c.s.av=await c.api(endpoint+'/status').catch(()=>null)
   c.s.vault=c.s.av?await c.api(endpoint+'/quarantine'):[]
+  c.s.secFolder='Downloads'
   c.s.avTarget=sessionStorage.getItem('tribo:scan')||''
   sessionStorage.removeItem('tribo:scan')
   monitor(c)
@@ -79,7 +80,7 @@ export function startAV(c,op){
         c.render()
       },restore?'Restaurar':'Isolar')
   }
-  if(op==='clear'){c.s.avTarget='';return c.render()}
+  if(op==='clear'){c.s.avTarget='';c.s.secFolder='Workspace inteiro';return c.render()}
   const run=async()=>{
     const path=op==='scan'?c.s.avTarget||folders[c.s.secFolder||'Downloads']:''
     const job=await c.api(endpoint+'/jobs','POST',{operation:op,path})
