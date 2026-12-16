@@ -123,7 +123,7 @@ class SessionPolicy(BaseModel):
     autologin_user: str | None = Field(default=None, pattern=r"^[a-z_][a-z0-9_-]{0,31}$")
     autologin: bool = True
     numlock: bool = True
-    idle_minutes: int = Field(default=10, ge=0, le=60)
+    idle_minutes: int = Field(default=0, ge=0, le=60)
     display_minutes: int = Field(default=15, ge=0, le=240)
 
 
