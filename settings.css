@@ -134,3 +134,18 @@ tribo-monitor fieldset{display:grid;gap:.8rem;max-width:32rem;padding:1rem;borde
 .appearance-swatches input{border:none;background:none;padding:0;cursor:pointer;width:30px;height:32px;flex:none}
 .appearance-page summary{cursor:pointer;margin-block:12px;color:var(--paje-color-text-muted)}
 .appearance-preview{border:1px solid var(--paje-color-border);border-radius:var(--paje-radius-lg);width:100%;height:116px;box-sizing:border-box}
+.cursor-library{display:grid;grid-template-columns:minmax(140px,28%) minmax(0,1fr);align-items:start;gap:12px}
+.cursor-library aside,.cursor-list{padding:12px;background:var(--paje-color-surface);border-radius:var(--paje-radius-lg)}
+.cursor-stage,.cursor-list button{display:grid;place-items:center}
+.cursor-stage{height:156px;margin-bottom:12px;overflow:hidden;background:repeating-conic-gradient(#273441 0 25%,#1c2732 0 50%) 0/28px 28px;border-radius:var(--paje-radius-md);user-select:none}
+.cursor-stage.drag-test{touch-action:none}
+.cursor-stage img,.cursor-list button>*{pointer-events:none}
+.cursor-library p,.cursor-library small{color:var(--paje-color-text-muted);font-size:var(--paje-font-size-xs);line-height:1.45;overflow-wrap:anywhere}
+.cursor-list{overflow-y:auto;max-height:clamp(255px,42vh,480px);scrollbar-gutter:stable}
+.cursor-list>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:4px;margin-block:8px 14px}
+.cursor-list button{padding:7px 2px;gap:5px;border:1px solid transparent;border-radius:var(--paje-radius-md);background:transparent;color:inherit;font:inherit;font-size:var(--paje-font-size-xs);overflow-wrap:anywhere;line-height:1.25}
+.cursor-list button:hover{background:var(--paje-color-surface-hover)}
+.cursor-list button[aria-pressed=true]{border-color:var(--paje-color-primary);background:var(--paje-color-surface-elevated)}
+.cursor-list button img{max-width:100%}
+.appearance-page .type-buttons:has([data-apply]){position:sticky;bottom:0;background:var(--paje-color-bg);padding:8px 0}
+@media(max-width:540px){.cursor-library{grid-template-columns:1fr}.cursor-stage{height:90px}.cursor-library aside{display:grid;grid-template-columns:100px 1fr;column-gap:12px}.cursor-stage{grid-row:span 3;margin:0}}

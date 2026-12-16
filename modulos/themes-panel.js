@@ -1,3 +1,4 @@
+import {gallery} from './pointer-gallery.js'
 import {defaults,pointer,pointers,applyAppearance} from '/paje-ui/js/core/Appearance.js'
 const endpoint='/api/settings/controls/appearance'
 const labels={
@@ -52,6 +53,7 @@ export async function mount(root,{title,locale,esc}){
     '<h3>'+t[21]+' · '+t[36]+'</h3>'+buttons('iconSize',[40,48,56].map(n=>[n,n+' px']))
    if(tab===2)body=buttons('cursor',['system',...Object.keys(pointers)].map((style,i)=>[style,t[22+i],i?'<img width="36" height="36" src="'+pointer(style,36)+'" alt="">':'<span class="system-arrow">↖</span>']))+
     (draft.cursor==='system'?'':'<h3>'+t[21]+'</h3>'+buttons('size',[24,32,40,48].map(n=>[n,n+' px'])))
+   if(tab===2){panel.innerHTML=body;gallery(panel,draft,locale);return}
    panel.innerHTML=body+'<iframe title="'+t[31]+'" class="appearance-preview" sandbox="allow-same-origin"></iframe>'
    const frame=find('iframe')
    frame.onload=()=>{
