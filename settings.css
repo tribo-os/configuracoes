@@ -117,7 +117,7 @@ tribo-monitor{display:block;width:100%}
 .type-gallery{align-items:stretch}
 .type-gallery article{display:flex;flex-direction:column}
 .type-gallery .type-sample{flex:1}
-.appearance-page{max-width:980px;display:grid;gap:var(--paje-space-3);min-width:0}
+.appearance-page{max-width:none;width:100%;display:grid;gap:var(--paje-space-3);min-width:0}
 .appearance-page section{display:grid;gap:var(--paje-space-3);min-width:0}
 .appearance-page h3{margin:0;font-size:var(--paje-font-size-sm)}
 .appearance-choices,.appearance-swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr));gap:var(--paje-space-2)}
