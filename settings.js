@@ -138,7 +138,7 @@ async function render(){
     const panel=document.createElement('tribo-monitor');
     content.innerHTML='<header class="section-heading"><h1>'+esc(title(module))+'</h1></header>';
     content.append(panel);
-    await import('../js/components/TriboMonitor.js');
+    await import('/app/paje/js/components/TriboMonitor.js');
     if(version===generation)await panel.refresh();
     return;
   }
