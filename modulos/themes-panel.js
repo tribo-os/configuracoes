@@ -83,7 +83,7 @@ export async function mount(root,{title,locale,esc}){
    if(tab===2){panel.innerHTML=body;gallery(panel,draft,locale);return}
    if(tab===3){
      panel.innerHTML=`<div style="display:grid;gap:8px">
-       <iframe src="/paje-ui/design-system/index.html" title="Design System Tribo OS" style="width:100%;height:78vh;min-height:640px;border:1px solid var(--paje-color-border);border-radius:var(--paje-radius-lg);background:var(--paje-color-bg)"></iframe>
+       <iframe src="/paje-ui/design-system/index.html?mode=colors" title="Design System Tribo OS" style="width:100%;height:78vh;min-height:640px;border:1px solid var(--paje-color-border);border-radius:var(--paje-radius-lg);background:var(--paje-color-bg)"></iframe>
      </div>`
      return
    }
