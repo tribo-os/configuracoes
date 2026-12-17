@@ -37,8 +37,9 @@ export async function mount(root,{title,locale,esc}){
  try{const r=await fetch('/api/design-system/config');if(r.ok){const d=await r.json();Object.assign(dsState,d.config||{})}}catch{}
  let tab=3
  root.className='appearance-page'
+ const themesTabLabel=({pt:'Temas disponíveis',en:'Available themes',es:'Temas disponibles'})[locale]||'Temas disponíveis'
  root.innerHTML=`<header class="section-heading"><h1>${esc(title)}</h1></header>
- <div class="type-tabs" role="tablist"><button role="tab" data-tab="3">Design System &amp; Dock 3D</button><button role="tab" data-tab="1">${t[1]}</button><button role="tab" data-tab="2">${t[2]}</button><button role="tab" data-tab="0">${t[0]} (Avançado)</button></div>
+ <div class="type-tabs" role="tablist"><button role="tab" data-tab="3">Design System</button><button role="tab" data-tab="1">${t[1]}</button><button role="tab" data-tab="2">${t[2]}</button><button role="tab" data-tab="0">${themesTabLabel}</button></div>
  <section role="tabpanel"></section><div class="type-buttons" data-legacy-actions>
  <button class="paje-btn" data-tab-reset>${t[34]}</button><button class="paje-btn" data-reset>${t[28]}</button><output role="status"></output>
  <button class="paje-btn paje-btn-primary" data-apply>${t[27]}</button></div>`
