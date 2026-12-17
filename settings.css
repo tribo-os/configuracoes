@@ -82,7 +82,7 @@ tribo-monitor{display:block;width:100%}
 .os-controls input[type=range]{accent-color:var(--paje-color-primary)}
 .os-controls .panel button,.os-controls output{margin-top:.75rem}
 .os-controls output{display:block}
-#desktop-control{--desk-line:var(--paje-color-border);--desk-hover:var(--paje-color-surface);--desk-hover-strong:var(--paje-color-border);--desk-ui-sm:.875rem;--desk-ui-lg:1rem;max-width:680px}
+#desktop-control{--desk-line:var(--paje-color-border);--desk-hover:var(--paje-color-surface);--desk-hover-strong:var(--paje-color-border);--desk-ui-sm:.875rem;--desk-ui-lg:1rem;max-width:none;width:100%}
 #desktop-control paje-dock-settings{position:static;display:block;max-width:none;width:auto;max-height:none}
 #desktop-control .dock-settings-card{box-shadow:none}
 #desktop-control .dock-settings-segment{flex-wrap:wrap}
@@ -111,7 +111,7 @@ tribo-monitor{display:block;width:100%}
 .type-gallery .type-name{justify-content:space-between;flex-wrap:wrap;gap:4px}
 .type-name strong{font-size:var(--paje-font-size-md,1rem);font-weight:600}
 .type-sample{font-size:1.45rem;line-height:1.4;padding-block:var(--paje-space-4);overflow-wrap:anywhere;white-space:pre-wrap}
-.font-page form{max-width:860px;width:100%;box-sizing:border-box}
+.font-page form{max-width:none;width:100%;box-sizing:border-box}
 .sidebar .group-toggle,.sidebar .nav-item{height:auto;line-height:1.35;white-space:normal;overflow-wrap:anywhere}.sidebar .group-items{height:auto}
 .sidebar .nav-icon{white-space:nowrap;overflow-wrap:normal}
 .type-gallery{align-items:stretch}
@@ -173,7 +173,7 @@ tribo-monitor{display:block;width:100%}
 }
 #content > *, #content fieldset { min-width:0 }
 #content :is(input,select,textarea) { max-width:100% }
-#desktop-control[data-section="dock"] { max-width:1080px }
+#desktop-control[data-section="dock"] { max-width:none;width:100% }
 #desktop-control .dock-settings-body {
   display:grid;
   grid-template-columns:minmax(0,1fr);
@@ -203,7 +203,7 @@ tribo-monitor{display:block;width:100%}
 @container (min-width:420px) {
   #desktop-control .dock-settings-segment button[data-position] { flex-basis:20% }
 }
-.mime-settings{display:grid;gap:var(--paje-space-3);max-width:960px;grid-template-columns:minmax(0,1fr)}
+.mime-settings{display:grid;gap:var(--paje-space-3);max-width:none;width:100%;grid-template-columns:minmax(0,1fr)}
 .mime-settings nav,.mime-icons,.mime-row>div{display:flex;align-items:center;flex-wrap:wrap;gap:var(--paje-space-2)}
 .mime-settings [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--paje-color-primary)}
 .mime-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--paje-space-3);align-items:center;padding-block:var(--paje-space-3);border-bottom:1px solid var(--paje-color-border)}
@@ -211,7 +211,7 @@ tribo-monitor{display:block;width:100%}
 .mime-row select{width:100%;min-width:0}.mime-icons button{border:0;background:var(--paje-color-surface);border-radius:var(--paje-radius-md);color:inherit;padding:8px;cursor:pointer}
 @container(max-width:530px){.mime-row{grid-template-columns:minmax(0,1fr)}}
 
-.notice-settings{display:grid;gap:var(--paje-space-4);max-width:1100px;grid-template-columns:minmax(0,1fr)}
+.notice-settings{display:grid;gap:var(--paje-space-4);max-width:none;width:100%;grid-template-columns:minmax(0,1fr)}
 .notice-settings :is(h1,h3){margin:0}
 .notice-settings h3{font-size:var(--paje-font-size-sm)}
 .notice-settings nav,.notice-settings footer,.notice-settings .notice-choices,.notice-tests{display:flex;align-items:center;flex-wrap:wrap;gap:var(--paje-space-2)}
