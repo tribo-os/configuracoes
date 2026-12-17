@@ -35,11 +35,11 @@ export async function mount(root,{title,locale,esc}){
  }
  let dsState={seed:'#E67E22',harmony:'tonal_spot',radius:10,fontSans:'Inter',fontMono:'JetBrains Mono',accentOverride:''}
  try{const r=await fetch('/api/design-system/config');if(r.ok){const d=await r.json();Object.assign(dsState,d.config||{})}}catch{}
- let tab=0
+ let tab=3
  root.className='appearance-page'
  root.innerHTML=`<header class="section-heading"><h1>${esc(title)}</h1></header>
- <div class="type-tabs" role="tablist">${[0,1,2].map(i=>`<button role="tab" data-tab="${i}">${t[i]}</button>`).join('')}<button role="tab" data-tab="3">Design System</button></div>
- <section role="tabpanel"></section><div class="type-buttons">
+ <div class="type-tabs" role="tablist"><button role="tab" data-tab="3">Design System &amp; Dock 3D</button><button role="tab" data-tab="1">${t[1]}</button><button role="tab" data-tab="2">${t[2]}</button><button role="tab" data-tab="0">${t[0]} (Avançado)</button></div>
+ <section role="tabpanel"></section><div class="type-buttons" data-legacy-actions>
  <button class="paje-btn" data-tab-reset>${t[34]}</button><button class="paje-btn" data-reset>${t[28]}</button><output role="status"></output>
  <button class="paje-btn paje-btn-primary" data-apply>${t[27]}</button></div>`
  const find=s=>root.querySelector(s)
@@ -62,7 +62,9 @@ export async function mount(root,{title,locale,esc}){
    <div class="type-options">${[[11,'radius',['native','square','soft'],[13,14,15]],[12,'spacing',['native','compact','roomy'],[13,16,17]]].map(([i,key,opts,names])=>`<label>${t[i]}<select class="paje-input" data-option="${key}">${opts.map((o,j)=>`<option value="${o}" ${draft[key]===o?'selected':''}>${t[names[j]]}</option>`).join('')}</select></label>`).join('')}</div></div>`
  }
  function render(){
-   root.querySelectorAll('[data-tab]').forEach((button,i)=>button.setAttribute('aria-selected',String(tab===i)))
+   root.querySelectorAll('[data-tab]').forEach((button)=>button.setAttribute('aria-selected',String(Number(button.dataset.tab)===tab)))
+   const legacyBtns = root.querySelector('[data-legacy-actions]')
+   if (legacyBtns) legacyBtns.hidden = (tab === 3)
    let body
    if(tab===0)body=colorPage()
    if(tab===1)body=buttons('icons',['original','mono','vivid'].map((style,i)=>[style,t[18+i],'<div class="appearance-icons '+style+'">'+icons()+'</div>']))+
@@ -81,11 +83,7 @@ export async function mount(root,{title,locale,esc}){
    if(tab===2){panel.innerHTML=body;gallery(panel,draft,locale);return}
    if(tab===3){
      panel.innerHTML=`<div style="display:grid;gap:8px">
-       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-         <small>Compilador completo de Design System (Teoria das Cores · Google Fonts · Dock · Ponteiro · Exportação CSS Final)</small>
-         <a class="tribo-btn tribo-btn-sm tribo-btn-primary" href="/paje-ui/design-system/index.html" target="_blank" rel="noopener">Abrir em Tela Cheia</a>
-       </div>
-       <iframe src="/paje-ui/design-system/index.html" title="Design System Tribo OS" style="width:100%;height:76vh;min-height:600px;border:1px solid var(--paje-color-border);border-radius:var(--paje-radius-lg);background:var(--paje-color-bg)"></iframe>
+       <iframe src="/paje-ui/design-system/index.html" title="Design System Tribo OS" style="width:100%;height:78vh;min-height:640px;border:1px solid var(--paje-color-border);border-radius:var(--paje-radius-lg);background:var(--paje-color-bg)"></iframe>
      </div>`
      return
    }
