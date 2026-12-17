@@ -120,7 +120,8 @@ tribo-monitor{display:block;width:100%}
 .appearance-page{max-width:none;width:100%;display:grid;gap:var(--paje-space-3);min-width:0}
 .appearance-page section{display:grid;gap:var(--paje-space-3);min-width:0}
 .appearance-page h3{margin:0;font-size:var(--paje-font-size-sm)}
-.appearance-choices,.appearance-swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr));gap:var(--paje-space-2)}
+.appearance-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr));gap:var(--paje-space-2)}
+.appearance-swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px 14px;margin-bottom:var(--paje-space-4,16px);padding:4px 0}
 .appearance-choices button{display:grid;justify-items:center;align-content:center;gap:8px;cursor:pointer;color:inherit;font:inherit;background:var(--paje-color-surface);border:1px solid var(--paje-color-border);border-radius:var(--paje-radius-md);padding:12px 6px}
 .appearance-choices button[aria-pressed=true]{border-color:var(--paje-color-primary);box-shadow:inset 0 0 0 1px var(--paje-color-primary)}
 .appearance-mini{width:90%;padding:10px;border-radius:8px}
@@ -130,8 +131,8 @@ tribo-monitor{display:block;width:100%}
 .appearance-icons.mono{filter:grayscale(1)}
 .appearance-icons.vivid{filter:saturate(1.55) contrast(1.06)}
 .system-arrow{font-size:30px;line-height:36px}
-.appearance-swatches label{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere;font-size:var(--paje-font-size-sm)}
-.appearance-swatches input{border:none;background:none;padding:0;cursor:pointer;width:30px;height:32px;flex:none}
+.appearance-swatches label{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:var(--paje-radius-md);background:var(--paje-color-surface-alt);border:1px solid var(--paje-color-border);overflow-wrap:anywhere;font-size:var(--paje-font-size-sm)}
+.appearance-swatches input{border:1px solid var(--paje-color-border);border-radius:6px;background:none;padding:0;cursor:pointer;width:30px;height:30px;flex:none}
 .appearance-page summary{cursor:pointer;margin-block:12px;color:var(--paje-color-text-muted)}
 .appearance-preview{border:1px solid var(--paje-color-border);border-radius:var(--paje-radius-lg);width:100%;height:116px;box-sizing:border-box}
 .cursor-library{display:grid;grid-template-columns:minmax(140px,28%) minmax(0,1fr);align-items:start;gap:12px}
