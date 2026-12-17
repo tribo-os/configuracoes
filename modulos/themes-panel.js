@@ -80,47 +80,13 @@ export async function mount(root,{title,locale,esc}){
    }
    if(tab===2){panel.innerHTML=body;gallery(panel,draft,locale);return}
    if(tab===3){
-     const compiled=generateDesignTokens(dsState)
-     const pal=draft.theme==='light'?compiled.light:compiled.dark
-     const minRatio=Math.min(compiled.wcag.darkPrimaryText,compiled.wcag.lightPrimaryText)
-     panel.innerHTML=`<div class="panel" style="display:grid;gap:14px">
+     panel.innerHTML=`<div style="display:grid;gap:8px">
        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-         <strong>Teoria das Cores &amp; Google Fonts (Compilador Global)</strong>
-         <span class="tribo-badge ${minRatio>=4.5?'tribo-badge-success':'tribo-badge-warning'}">WCAG ${minRatio>=7?'AAA':'AA'} (${minRatio}:1)</span>
+         <small>Compilador completo de Design System (Teoria das Cores · Google Fonts · Dock · Ponteiro · Exportação CSS Final)</small>
+         <a class="tribo-btn tribo-btn-sm tribo-btn-primary" href="/paje-ui/design-system/index.html" target="_blank" rel="noopener">Abrir em Tela Cheia</a>
        </div>
-       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
-         <label style="display:grid;gap:6px"><span>Cor Semente</span><div style="display:flex;gap:8px"><input type="color" data-ds="seed" value="${dsState.seed}"><div style="display:flex;flex-wrap:wrap;gap:5px">${SEED_PRESETS.map(p=>`<button type="button" data-ds-seed="${p.hex}" title="${p.name}" style="width:24px;height:24px;min-height:0;padding:0;border-radius:50%;background:${p.hex};border:2px solid ${dsState.seed.toUpperCase()===p.hex?'#fff':'rgba(255,255,255,.2)'}"></button>`).join('')}</div></div></label>
-         <label style="display:grid;gap:6px"><span>Harmonia Cromática</span><select data-ds="harmony">${HARMONY_MODES.map(m=>`<option value="${m.id}" ${dsState.harmony===m.id?'selected':''}>${m.label}</option>`).join('')}</select></label>
-         <label style="display:grid;gap:6px"><span>Fonte Principal (Google Fonts)</span><select data-ds="fontSans">${GOOGLE_FONTS_SANS.map(f=>`<option value="${f.name}" ${dsState.fontSans===f.name?'selected':''}>${f.name}</option>`).join('')}</select></label>
-         <label style="display:grid;gap:6px"><span>Fonte Código (Mono)</span><select data-ds="fontMono">${GOOGLE_FONTS_MONO.map(f=>`<option value="${f.name}" ${dsState.fontMono===f.name?'selected':''}>${f.name}</option>`).join('')}</select></label>
-       </div>
-       <div><small style="display:block;margin-bottom:6px">Cor Secundária (cores fora da harmonia ficam desabilitadas):</small>
-         <div style="display:flex;flex-wrap:wrap;gap:6px">
-           <button type="button" data-ds-accent="" class="tribo-btn tribo-btn-xs ${!dsState.accentOverride?'tribo-btn-primary':''}">Auto</button>
-           ${SEED_PRESETS.map(p=>{const ok=isHarmoniousAccent(dsState.seed,p.hex,dsState.harmony);return `<button type="button" data-ds-accent="${p.hex}" ${ok?'':'disabled'} title="${ok?p.name:'Desabilitado pela harmonia'}" style="width:24px;height:24px;min-height:0;padding:0;border-radius:6px;background:${p.hex};opacity:${ok?1:.18};border:2px solid ${dsState.accentOverride===p.hex?'#fff':'rgba(255,255,255,.2)'}"></button>`}).join('')}
-         </div>
-       </div>
-       <label style="display:grid;gap:6px"><span>Arredondamento: <strong>${dsState.radius}px</strong></span><input type="range" min="0" max="18" value="${dsState.radius}" data-ds="radius"></label>
-       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px">
-         ${[['Primária',pal.primary],['Secundária',pal.secondary],['Terciária',pal.tertiary],['Fundo',pal.bg],['Superfície',pal.surface],['Texto',pal.text]].map(([l,h])=>`<div style="font-size:11px;text-align:center"><div style="height:24px;border-radius:6px;background:${h};border:1px solid rgba(255,255,255,.15);margin-bottom:3px"></div>${l}</div>`).join('')}
-       </div>
-       <div><button type="button" class="tribo-btn tribo-btn-primary" data-ds-compile>Compilar e Aplicar no Sistema</button></div>
+       <iframe src="/paje-ui/design-system/index.html" title="Design System Tribo OS" style="width:100%;height:76vh;min-height:600px;border:1px solid var(--paje-color-border);border-radius:var(--paje-radius-lg);background:var(--paje-color-bg)"></iframe>
      </div>`
-     panel.querySelectorAll('[data-ds]').forEach(el=>{
-       el.oninput=el.onchange=()=>{dsState[el.dataset.ds]=el.dataset.ds==='radius'?Number(el.value):el.value;if(el.dataset.ds==='seed'||el.dataset.ds==='harmony')dsState.accentOverride='';render()}
-     })
-     panel.querySelectorAll('[data-ds-seed]').forEach(b=>{b.onclick=()=>{dsState.seed=b.dataset.dsSeed;dsState.accentOverride='';render()}})
-     panel.querySelectorAll('[data-ds-accent]').forEach(b=>{b.onclick=()=>{if(!b.disabled){dsState.accentOverride=b.dataset.dsAccent;render()}}})
-     const cbtn=panel.querySelector('[data-ds-compile]')
-     if(cbtn)cbtn.onclick=async()=>{
-       const c=generateDesignTokens(dsState)
-       status.textContent='Compilando…'
-       try{
-         const r=await fetch('/api/design-system/compile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({config:c.config,css_block:c.cssBlock})})
-         if(!r.ok)throw Error('HTTP '+r.status)
-         status.textContent='Design System compilado e aplicado em tokens.css!'
-       }catch(e){status.textContent='Erro ao compilar · '+e.message}
-     }
      return
    }
    panel.innerHTML=body+'<iframe title="'+t[31]+'" class="appearance-preview" sandbox="allow-same-origin"></iframe>'
