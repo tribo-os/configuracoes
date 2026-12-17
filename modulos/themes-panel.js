@@ -83,9 +83,16 @@ export async function mount(root,{title,locale,esc}){
    }
    if(tab===2){panel.innerHTML=body;gallery(panel,draft,locale);return}
    if(tab===3){
-     panel.innerHTML=`<div style="display:grid;gap:8px">
-       <iframe src="/paje-ui/design-system/index.html?mode=colors" title="Design System Tribo OS" style="width:100%;height:78vh;min-height:640px;border:1px solid var(--paje-color-border);border-radius:var(--paje-radius-lg);background:var(--paje-color-bg)"></iframe>
+     panel.innerHTML=`<div class="tribo-iframe-shell">
+       <div class="tribo-loading-overlay" aria-live="polite"><span class="tribo-loading-spinner"></span><span>Carregando Design System…</span></div>
+       <iframe src="/paje-ui/design-system/index.html?mode=colors" title="Design System Tribo OS"></iframe>
      </div>`
+     const shell=panel.querySelector('.tribo-iframe-shell')
+     const ifr=shell?.querySelector('iframe')
+     const ov=shell?.querySelector('.tribo-loading-overlay')
+     const reveal=()=>{ if(shell)shell.classList.add('is-ready'); if(ov)ov.hidden=true; }
+     if(ifr) ifr.addEventListener('load',()=>requestAnimationFrame(()=>setTimeout(reveal,80)),{once:true})
+     setTimeout(reveal, 3000)
      return
    }
    panel.innerHTML=body+'<iframe title="'+t[31]+'" class="appearance-preview" sandbox="allow-same-origin"></iframe>'

@@ -94,12 +94,28 @@ function submitRow(){
   return field(t('admin'),'admin_user','text','required autocomplete="username"')+field(t('verify'),'administrator','password','required autocomplete="current-password"')+
     '<button type="submit" class="paje-btn paje-btn-primary">'+esc(t('save'))+'</button><output role="status"></output>';
 }
+function setWorkspaceLoading(on){
+  const ws=document.querySelector('.workspace');
+  if(!ws)return;
+  let ov=ws.querySelector(':scope > .tribo-loading-overlay');
+  if(!ov){
+    ov=document.createElement('div');
+    ov.className='tribo-loading-overlay';
+    ov.setAttribute('aria-live','polite');
+    ov.innerHTML='<span class="tribo-loading-spinner"></span><span>'+esc(['Carregando…','Loading…','Cargando…'][index()])+'</span>';
+    ws.appendChild(ov);
+  }
+  ov.hidden=!on;
+}
 async function render(){
   const version=++generation, id=current, content=$('#content'), module=byId.get(id);
-  if(content.dataset.routeId!==id){
+  const switched=content.dataset.routeId!==id;
+  if(switched){
     content.dataset.routeId=id;
     content.scrollTo(0,0);
+    setWorkspaceLoading(true);
   }
+  const doneLoading=()=>{ if(version===generation) requestAnimationFrame(()=>setWorkspaceLoading(false)); };
   renderNav();
   $('#back').disabled=!history.length;
   navToggle.setAttribute('aria-label',t('title'));
@@ -110,12 +126,12 @@ async function render(){
       if(version!==generation)return;
       if(panel.supports(id) && await panel.available()){
         if(version===generation)await panel.mount(content,id,navigate,()=>current);
+        doneLoading();
         return;
       }
-    }catch(error){if(version===generation)content.textContent=error.message;return}
+    }catch(error){if(version===generation)content.textContent=error.message;doneLoading();return}
   }
   if(['desktop','windows' ,'notifications','defaults','about','sound','fonts','themes','network','mouse','keyboard','datetime'].includes(id)){
-    content.textContent='…';
     try{
       const page=await import(['desktop','windows','notifications','defaults','about','sound','fonts','themes'].includes(id)?'./modulos/'+id+'-panel.js':'./modulos/controls.js');
       if(version!==generation)return;
@@ -128,10 +144,12 @@ async function render(){
         content.innerHTML='<header class="section-heading"><h1 id="desktop-section-title">'+esc(title(module))+'</h1></header><div id="desktop-control" data-section="themes"></div><p></p>'
         content.querySelector('p').textContent=['Atualize o Tribo e reinicie a sessão para editar cores, ícones e ponteiros.','Update Tribo and restart your session to edit colors, icons and pointers.','Actualiza Tribo y reinicia la sesión para editar colores, iconos y punteros.'][index()]
         parent.postMessage({type:'paje:settings-controls',section:id},location.origin)
+        doneLoading();
         return
       }
       content.textContent=t('failed')+' · '+error.message;
     }
+    doneLoading();
     return;
   }
   if(id==='display'){
@@ -140,6 +158,7 @@ async function render(){
     content.append(panel);
     await import('/app/paje/js/components/TriboMonitor.js');
     if(version===generation)await panel.refresh();
+    doneLoading();
     return;
   }
   if(!['users','create-user','lock','energy'].includes(id)){
@@ -149,6 +168,9 @@ async function render(){
       const host=$('#desktop-control');
       host.textContent=['Abra pelo desktop Tribo atualizado','Open from the updated Tribo desktop','Abra desde el escritorio Tribo actualizado'][index()];
       parent.postMessage({type:'paje:settings-controls',section:id},location.origin);
+      setTimeout(doneLoading, 160);
+    } else {
+      doneLoading();
     }
     return;
   }
@@ -226,6 +248,7 @@ async function render(){
       finally{form.elements.administrator.value='';button.disabled=false}
     };
   }catch(error){if(version===generation)content.textContent=t('failed')+' · '+error.message}
+  finally{doneLoading()}
 }
 $('#content').onclick=event=>{const button=event.target.closest('[data-route]');if(button)navigate(button.dataset.route)};
 
