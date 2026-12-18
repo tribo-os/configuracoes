@@ -1,7 +1,7 @@
 const labels={
- pt:['Interface','Código e terminal','Escala do texto','Suavizar texto','Ajuste à grade de pixels','Subpixels','Nenhum','Leve','Médio','Forte','Cinza · recomendado','Aplicar','Restaurar padrão','Loja de fontes','Pesquisar fontes','Instalar','Instalada','Licença','Digite para experimentar','Ajustes','Usar fonte','Alterações aplicadas.','Reabra o Firefox para aplicar as preferências nativas. No desktop, encerre e inicie a sessão.','Não foi possível salvar.','Instale uma fonte para usá-la offline nesta conta.','Use RGB ou BGR apenas se conhecer a ordem dos subpixels da tela.','Sem resultados','Fonte instalada. Clique em Usar fonte para selecioná-la.'],
- en:['Interface','Code and terminal','Text scale','Smooth text','Pixel grid hinting','Subpixels','None','Slight','Medium','Full','Grayscale · recommended','Apply','Restore defaults','Font store','Search fonts','Install','Installed','License','Type to preview','Settings','Use font','Changes applied.','Reopen Firefox for native preferences. Sign out and back in for the desktop.','Unable to save.','Install a font to use it offline in this account.','Use RGB or BGR only if you know the subpixel order of your display.','No results','Installed. Choose Use font to select it.'],
- es:['Interfaz','Código y terminal','Escala del texto','Suavizar texto','Ajuste a la cuadrícula','Subpíxeles','Ninguno','Leve','Medio','Fuerte','Grises · recomendado','Aplicar','Restaurar valores','Tienda de fuentes','Buscar fuentes','Instalar','Instalada','Licencia','Escribe para probar','Ajustes','Usar fuente','Cambios aplicados.','Abre Firefox de nuevo para las preferencias nativas. Reinicia la sesión del escritorio.','No se pudo guardar.','Instala una fuente para usarla sin conexión en esta cuenta.','Usa RGB o BGR solo si conoces el orden de los subpíxeles de la pantalla.','Sin resultados','Instalada. Pulsa Usar fuente para seleccionarla.']
+ pt:['Interface','Código e terminal','Escala do texto','Suavizar texto (Antialiasing)','Ajuste à grade (Hinting)','Subpixels (LCD)','Nenhum','Leve · recomendado','Médio','Forte','Escala de cinza','Aplicar','Restaurar padrão','Loja de fontes','Pesquisar fontes','Instalar','Instalada','Licença','Digite para experimentar','Ajustes','Usar fonte','Alterações aplicadas.','Aplica imediatamente no Fontconfig/Xft. Reabra o Firefox para ativar alterações de WebRender.','Não foi possível salvar.','Instale uma fonte para usá-la offline nesta conta.','RGB + Filtro LCD Padrão + Hinting Leve + 96 DPI é a combinação ideal para eliminar serrilhados em monitores LCD/IPS.','Sem resultados','Fonte instalada. Clique em Usar fonte para selecioná-la.','Filtro LCD (anti-fringing)','DPI da tela (Xft)','Aceleração GPU & WebRender (Firefox)','Padrão (lcddefault · recomendado)','Leve (lcdlight)','Legado (lcdlegacy)','Desativado (lcdnone)'],
+ en:['Interface','Code and terminal','Text scale','Smooth text (Antialiasing)','Pixel grid hinting','Subpixels (LCD)','None','Slight · recommended','Medium','Full','Grayscale','Apply','Restore defaults','Font store','Search fonts','Install','Installed','License','Type to preview','Settings','Use font','Changes applied.','Applied live to Fontconfig/Xft. Reopen Firefox for WebRender changes.','Unable to save.','Install a font to use it offline in this account.','RGB + Default LCD filter + Slight hinting + 96 DPI gives sharp text on modern LCD/IPS screens.','No results','Installed. Choose Use font to select it.','LCD filter (anti-fringing)','Display DPI (Xft)','GPU WebRender & ClearType (Firefox)','Default (lcddefault · recommended)','Light (lcdlight)','Legacy (lcdlegacy)','None (lcdnone)'],
+ es:['Interfaz','Código y terminal','Escala del texto','Suavizar texto (Antialiasing)','Ajuste a la cuadrícula (Hinting)','Subpíxeles (LCD)','Ninguno','Leve · recomendado','Medio','Fuerte','Escala de grises','Aplicar','Restaurar valores','Tienda de fuentes','Buscar fuentes','Instalar','Instalada','Licencia','Escribe para probar','Ajustes','Usar fuente','Cambios aplicados.','Aplicado en vivo en Fontconfig/Xft. Reabre Firefox para WebRender.','No se pudo guardar.','Instala una fuente para usarla sin conexión en esta cuenta.','RGB + Filtro LCD Predeterminado + Hinting Leve + 96 DPI elimina el serrado en pantallas LCD/IPS.','Sin resultados','Instalada. Pulsa Usar fuente para seleccionarla.','Filtro LCD (anti-fringing)','DPI de pantalla (Xft)','Aceleración GPU y WebRender (Firefox)','Predeterminado (lcddefault · recomendado)','Leve (lcdlight)','Heredado (lcdlegacy)','Desactivado (lcdnone)']
 }
 const endpoint='/api/settings/controls/fonts'
 async function request(profile){
@@ -42,6 +42,11 @@ export async function mount(root,{locale,title,esc}){
         <label>${t[4]}<select class="paje-input" name="hint"></select></label>
         <label>${t[5]}<select class="paje-input" name="rgba"></select></label>
       </div>
+      <div class="type-options">
+        <label>${t[28]}<select class="paje-input" name="lcdfilter"></select></label>
+        <label>${t[29]}<select class="paje-input" name="dpi"></select></label>
+      </div>
+      <label class="setting-row">${t[30]}<input name="webrender" type="checkbox" role="switch" class="toggle"></label>
       <small>${t[25]}</small>
       <div class="type-buttons"><button class="paje-btn" type="button" data-default>${t[12]}</button><button class="paje-btn paje-btn-primary">${t[11]}</button></div>
       <small>${t[22]}</small>
@@ -70,6 +75,7 @@ export async function mount(root,{locale,title,esc}){
     const scale=Number(fields.scale.value)
     get('b').textContent=scale+'%'
     fields.rgba.disabled=!fields.antialias.checked
+    fields.lcdfilter.disabled=!fields.antialias.checked
     for(const role of ['sans','mono'])fields[role].style.fontFamily=family(fields[role].value)
   }
   const tabs=[...root.querySelectorAll('[role=tab]')]
@@ -106,15 +112,20 @@ export async function mount(root,{locale,title,esc}){
       select.replaceChildren()
       for(const id of saved.installed)if(catalog[id].role===role)select.add(new Option(catalog[id].name,id))
     }
-    for(const key of ['sans','mono','scale','hint','rgba'])fields[key].value=profile[key]
-    fields.antialias.checked=profile.antialias
+    for(const key of ['sans','mono','scale','hint','rgba','lcdfilter','dpi']){
+      if(fields[key] && profile[key]!==undefined) fields[key].value=String(profile[key])
+    }
+    fields.antialias.checked=Boolean(profile.antialias)
+    fields.webrender.checked=profile.webrender!==false
     preview()
   }
   function values(){
     const profile={...saved}
-    for(const key of ['sans','mono','hint','rgba'])profile[key]=fields[key].value
+    for(const key of ['sans','mono','hint','rgba','lcdfilter'])profile[key]=fields[key].value
     profile.antialias=fields.antialias.checked
+    profile.webrender=fields.webrender.checked
     profile.scale=Number(fields.scale.value)
+    profile.dpi=Number(fields.dpi.value)||96
     return profile
   }
   async function loadStore(){
@@ -237,7 +248,9 @@ export async function mount(root,{locale,title,esc}){
     if(!gallery.children.length)gallery.textContent=t[26]
   }
   for(const [i,key] of ['none','slight','medium','full'].entries())fields.hint.add(new Option(t[i+6],key))
-  for(const key of ['none','rgb','bgr'])fields.rgba.add(new Option(key==='none'?t[10]:key.toUpperCase(),key))
+  for(const [key,label] of [['rgb','RGB (LCD/IPS · recomendado)'],['bgr','BGR'],['vrgb','VRGB'],['vbgr','VBGR'],['none',t[10]]])fields.rgba.add(new Option(label,key))
+  for(const [key,idx] of [['lcddefault',31],['lcdlight',32],['lcdlegacy',33],['lcdnone',34]])fields.lcdfilter.add(new Option(t[idx],key))
+  for(const [val,label] of [['96','96 DPI (Padrão · Full HD)'],['120','120 DPI (125%)'],['144','144 DPI (150% · QHD)'],['192','192 DPI (200% · 4K)']])fields.dpi.add(new Option(label,val))
   form.oninput=preview
   form.onsubmit=e=>{e.preventDefault();save()}
   get('[data-default]').onclick=()=>populate(defaults)
