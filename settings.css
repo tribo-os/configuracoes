@@ -55,9 +55,10 @@ body{padding:0;height:100vh}.settings-app{width:100%;height:100%;border:0;border
 .setting-row{display:flex;justify-content:space-between;align-items:center;gap:var(--paje-space-3);padding:var(--paje-space-3) 0;font-size:var(--paje-font-size-sm);border-bottom:1px solid var(--paje-color-border-subtle)}
 .setting-row:last-of-type{border-bottom:0}.setting-row small,.saved-status{display:block;color:var(--paje-color-text-muted);font-size:var(--paje-font-size-xs)}
 .setting-row .minutes{width:5em}
-.toggle{appearance:none;cursor:pointer;width:34px;height:20px;border-radius:var(--paje-radius-full);background:var(--paje-color-surface-elevated);border:1px solid var(--paje-color-border);position:relative;flex:none}
-.toggle:after{content:'';position:absolute;inset:2px auto auto 2px;width:14px;height:14px;border-radius:50%;background:var(--paje-color-text-muted)}
-.toggle:checked{background:var(--paje-color-primary)}.toggle:checked:after{transform:translateX(14px);background:var(--paje-color-bg)}
+.toggle,input.toggle[type="checkbox"]{appearance:none;-webkit-appearance:none;box-sizing:border-box;cursor:pointer;margin:0;padding:0;width:42px;min-width:42px;max-width:42px;height:24px;min-height:24px;max-height:24px;border-radius:var(--paje-radius-full,999px);background:var(--paje-color-surface-elevated);border:1px solid var(--paje-color-border);position:relative;flex:0 0 42px;transition:background-color 180ms ease,border-color 180ms ease}
+.toggle::after,input.toggle[type="checkbox"]::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--paje-color-text-muted);transition:transform 180ms ease,background-color 180ms ease}
+.toggle:checked,input.toggle[type="checkbox"]:checked{background:var(--paje-color-primary);border-color:var(--paje-color-primary)}
+.toggle:checked::after,input.toggle[type="checkbox"]:checked::after{transform:translateX(18px);background:var(--paje-color-bg,#fff)}
 .auth-fields{margin:var(--paje-space-2) 0 0;padding:var(--paje-space-2) 0 0;border:0;display:grid;gap:var(--paje-space-2)}
 .auth-fields[hidden]{display:none}.auth-fields button{justify-self:end}.access-groups{display:flex;flex-wrap:wrap;gap:var(--paje-space-3)}
 #nav-toggle{display:none}
