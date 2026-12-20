@@ -270,7 +270,7 @@ window.addEventListener('message',event=>{
 const start=location.hash.slice(1);
 if(byId.has(start)){current=start;openGroup=byId.get(start).group}
 language('pt');
-fetch('/api/settings/controls/locale/preferences',{cache:'no-store'}).then(async response=>{
+fetch('/api/settings/panel/locale/preferences',{cache:'no-store'}).then(async response=>{
   if(!response.ok)return;
   const lang=(await response.json()).language?.slice(0,2);
   if(['pt','en','es'].includes(lang)&&lang!==locale)language(lang);
