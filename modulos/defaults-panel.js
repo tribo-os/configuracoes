@@ -21,7 +21,7 @@ export async function mount(root,{locale,title,esc}){
   const ids=model.choices[key], chosen=model.defaults[key]
   const name=id=>esc(model.apps.find(a=>a.id===id)?.name||'')
   const inherited=model.defaults[model.types[key]?.group]
-  const effective=ids.includes(inherited)?inherited:ids[0]
+  const effective=model.types[key]?.handler||(ids.includes(inherited)?inherited:ids[0])
   const auto=!ids.length?t[10]:t[9]+(model.types[key]||ids.length===1?' · '+name(effective):'')
   return '<select class="paje-input" aria-label="'+esc(label)+'" data-key="'+esc(key)+'" '+(!ids.length?'disabled':'')+'><option value="">'+esc(auto)+'</option>'+ids.map(id=>'<option value="'+esc(id)+'" '+(chosen===id?'selected':'')+'>'+name(id)+'</option>').join('')+'</select>'
  }

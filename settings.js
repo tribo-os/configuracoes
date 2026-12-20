@@ -17,7 +17,7 @@ const groups={
 };
 const words={
 users:['Usuários e sessões','Users & sessions','Usuarios y sesiones'],title:['Configurações do Sistema','System settings','Configuración del sistema'],preview:['Prévia de arquitetura','Architecture preview','Vista de arquitectura'],offline:['Prévia local · nenhuma alteração real','Local preview · no real changes','Vista local · sin cambios reales'],quick:['Configurações rápidas','Quick settings','Configuración rápida'],search:['Buscar configurações','Search settings','Buscar configuración'],planned:['Escopo proposto','Proposed scope','Alcance propuesto'],modules:['módulos independentes','independent modules','módulos independientes'],intro:['Escolha uma categoria para conhecer as configurações propostas. Cada módulo será desenvolvido e validado separadamente.','Choose a category to review the proposed settings. Each module will be developed and validated separately.','Elige una categoría para revisar la configuración propuesta. Cada módulo se desarrollará y validará por separado.'],features:['Configurações previstas','Planned settings','Configuración prevista'],boundary:['Integração futura','Future integration','Integración futura'],boundaryDesc:['Este módulo é apenas um escopo editorial. Antes de implementá-lo, serão verificadas as capacidades reais do FreeBSD e as configurações existentes do Tribo.','This module is a planning outline. FreeBSD capabilities and existing Tribo settings will be verified before implementation.','Este módulo es una propuesta. Se verificarán las capacidades de FreeBSD y la configuración de Tribo antes de implementarlo.'],review:['Ver prévia aprovada','Open approved preview','Ver vista aprobada'],create:['Adicionar usuário','Add user','Añadir usuario'],localAccounts:['Contas locais (exemplo)','Local accounts (example)','Cuentas locales (ejemplo)'],admin:['Administrador','Administrator','Administrador'],standard:['Padrão','Standard','Estándar'],edit:['Editar','Edit','Editar'],login:['Inicialização e acesso','Startup & access','Inicio y acceso'],autologin:['Login automático','Automatic login','Inicio automático'],num:['Num Lock na inicialização','Num Lock at startup','Num Lock al iniciar'],idle:['Bloqueio por ociosidade','Idle lock','Bloqueo por inactividad'],on:['Ativado','Enabled','Activado'],newUser:['Nova conta local','New local account','Nueva cuenta local'],userIntro:['Configure a identidade, os grupos e o ambiente do novo usuário. Nenhuma conta real será criada nesta prévia.','Configure identity, groups and environment. No real account will be created in this preview.','Configura identidad, grupos y entorno. No se creará ninguna cuenta real en esta vista.'],identity:['Identificação','Identity','Identificación'],fullname:['Nome completo','Full name','Nombre completo'],username:['Nome de usuário','Username','Usuario'],avatar:['Avatar','Avatar','Avatar'],password:['Senha fictícia','Demo password','Contraseña ficticia'],confirm:['Confirmar senha fictícia','Confirm demo password','Confirmar contraseña ficticia'],type:['Tipo de conta','Account type','Tipo de cuenta'],groups:['Grupos de acesso','Access groups','Grupos de acceso'],groupsIntro:['Exemplos para revisão. A implementação consultará os grupos existentes no FreeBSD; nenhum grupo será criado ou atribuído automaticamente.','Review examples. Implementation will query existing FreeBSD groups; none will be created or assigned automatically.','Ejemplos para revisión. La implementación consultará los grupos de FreeBSD; ninguno se creará o asignará automáticamente.'],environment:['Ambiente e sessão','Environment & session','Entorno y sesión'],uid:['UID (automático por padrão)','UID (automatic by default)','UID (automático por defecto)'],shell:['Shell','Shell','Shell'],home:['Diretório pessoal','Home directory','Directorio personal'],cancel:['Cancelar','Cancel','Cancelar'],save:['Salvar prévia','Save preview','Guardar vista'],saved:['Conta fictícia registrada somente nesta prévia.','Demo account recorded only in this preview.','Cuenta ficticia registrada solo en esta vista.'],noResults:['Nenhum resultado encontrado.','No results found.','No se encontraron resultados.'],optional:['Dependente do serviço instalado','Depends on installed service','Depende del servicio instalado'],elevated:['Acesso privilegiado — exige revisão','Elevated access — review required','Acceso privilegiado — requiere revisión'],permission:['Permissões dependem da conta, dos dispositivos e dos serviços disponíveis.','Permissions depend on the account, devices and available services.','Los permisos dependen de la cuenta y servicios disponibles.'],passwordError:['As senhas fictícias não coincidem.','Demo passwords do not match.','Las contraseñas ficticias no coinciden.'],noPassword:['Use apenas dados fictícios.','Use demo data only.','Usa solo datos ficticios.'],moduleText:['Descrição técnica em português para validação editorial.','Technical outline in Portuguese for editorial review.','Descripción técnica en portugués para revisión editorial.']};
-let locale='pt',current='quick',history=[];
+let locale='pt',current='quick',history=[],pendingScan='';
 const index=()=>({pt:0,en:1,es:2})[locale]??0, t=k=>words[k]?.[index()]??k, group=k=>groups[k]?.[index()]??k, title=m=>m.title[locale]||m.title.pt;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const badge=()=>current==='quick'?'':'<span class="badge">'+esc(t('planned'))+'</span>';
@@ -125,7 +125,11 @@ async function render(){
       const panel=await import('./modulos/panel.js?v=033');
       if(version!==generation)return;
       if(panel.supports(id) && await panel.available()){
-        if(version===generation)await panel.mount(content,id,navigate,()=>current);
+        if(version===generation){
+          const scanPath=id==='antivirus'?pendingScan:'';
+          await panel.mount(content,id,navigate,()=>current,scanPath);
+          if(version===generation&&scanPath===pendingScan)pendingScan='';
+        }
         doneLoading();
         return;
       }
@@ -255,7 +259,7 @@ $('#content').onclick=event=>{const button=event.target.closest('[data-route]');
 window.addEventListener('message',event=>{
   if(event.source!==parent||event.origin!==location.origin)return;
   if(event.data.type==='tribo:scan' && typeof event.data.path==='string'){
-    sessionStorage.setItem('tribo:scan',event.data.path);
+    pendingScan=event.data.path;
     return navigate('antivirus');
   }
   if(event.data.type==='tribo:section' && event.data.section==='dock')return navigate('dock');
@@ -265,7 +269,12 @@ window.addEventListener('message',event=>{
 });
 const start=location.hash.slice(1);
 if(byId.has(start)){current=start;openGroup=byId.get(start).group}
-language((localStorage.getItem('saciLocale')||'pt').slice(0,2));
+language('pt');
+fetch('/api/settings/controls/locale/preferences',{cache:'no-store'}).then(async response=>{
+  if(!response.ok)return;
+  const lang=(await response.json()).language?.slice(0,2);
+  if(['pt','en','es'].includes(lang)&&lang!==locale)language(lang);
+}).catch(()=>{});
 parent.postMessage({type:'paje:locale-request'},location.origin);
 
 parent.postMessage({type:'paje:settings-controls',section:'ready'},location.origin);

@@ -65,8 +65,7 @@ export async function loadAV(c){
   c.s.av=await c.api(endpoint+'/status').catch(()=>null)
   c.s.vault=c.s.av?await c.api(endpoint+'/quarantine'):[]
   c.s.secFolder='Downloads'
-  c.s.avTarget=sessionStorage.getItem('tribo:scan')||''
-  sessionStorage.removeItem('tribo:scan')
+  c.s.avTarget=c.scanPath||''
   monitor(c)
 }
 export function startAV(c,op){

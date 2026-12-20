@@ -94,7 +94,7 @@ function report(error){
  if(!p){p=document.createElement('p');dialog.append(p)}
  p.textContent=error.message
 }
-export async function mount(content,id,navigate,getRoute){
+export async function mount(content,id,navigate,getRoute,scanPath){
  closeDialog()
  current=Object.keys(routes).find(k=>routes[k]===id)
  tab=next?.id===id?next.tab:0
@@ -114,7 +114,7 @@ export async function mount(content,id,navigate,getRoute){
   local.tab=tab
   $('article').innerHTML='<div class="heading"><h1>'+encode(names[current]||window.SettingsPreviewCatalog.find(x=>x.id===id).title.pt)+'</h1></div>'+page.pages[current](local)
  }
- const local=ctx={active:()=>ctx===local&&getRoute()===id,s,current,tab,root,$,render,go,flash,api,ask,btn,link,row,box,select,toggle,tabs,hero,icon,badge,title,note,encode,field,read,invalid,tools,parts,svg,zones,navigate,tile,times,action:page.action}
+ const local=ctx={scanPath,active:()=>ctx===local&&getRoute()===id,s,current,tab,root,$,render,go,flash,api,ask,btn,link,row,box,select,toggle,tabs,hero,icon,badge,title,note,encode,field,read,invalid,tools,parts,svg,zones,navigate,tile,times,action:page.action}
  await page.load(local)
  render()
 }

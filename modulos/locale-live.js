@@ -38,7 +38,7 @@ export async function load(ctx){
  if(current==='spell'){applySpell(s,await api('/locale/spell'));return}
  const [state,prefs]=await Promise.all([clockRequest(),api('/locale/preferences')])
  setClock(s,state)
- const lang=prefs.language||localStorage.getItem('saciLocale')||'pt-BR'
+ const lang=prefs.language||'pt-BR'
  s.lang=labels[codes.indexOf(lang)]||labels[0]
  s.format=labels[codes.indexOf(prefs.format||lang)]||s.lang
  s.seconds=prefs.seconds;s.hour=prefs.hour12?'12 horas':'24 horas'
