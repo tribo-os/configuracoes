@@ -262,7 +262,7 @@ window.addEventListener('message',event=>{
     pendingScan=event.data.path;
     return navigate('antivirus');
   }
-  if(event.data.type==='tribo:section' && event.data.section==='dock')return navigate('dock');
+  if(event.data.type==='tribo:section' && byId.has(event.data.section))return navigate(event.data.section);
   if(event.data.type==='paje:tema')document.documentElement.dataset.theme=event.data.theme;
   const lang=(event.data.locale||event.data.lang||'').slice(0,2);
   if(['pt','en','es'].includes(lang)&&locale!==lang)language(lang);
