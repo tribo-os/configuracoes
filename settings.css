@@ -267,3 +267,13 @@ tribo-monitor{display:block;width:100%}
 .wm-settings .panel>.wm-grid{display:grid;gap:5px;width:min(100%,320px);height:156px;margin:auto;align-items:stretch}
 .wm-grid span{background:color-mix(in srgb,var(--paje-color-primary) 23%,transparent);border:1px solid var(--paje-color-primary);border-radius:var(--paje-radius-md)}
 .wm-settings input[maxlength]{font:inherit;min-width:0;flex:1;padding:var(--paje-space-2);background:var(--paje-color-bg);color:inherit;border:1px solid var(--paje-color-border);border-radius:var(--paje-radius-md)}
+
+
+.mime-tools,.mime-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mime-tools{margin-bottom:8px}
+.mime-tools input{flex:1;min-width:160px}
+.mime-dialog{width:min(470px,90vw);padding:18px;border:1px solid var(--paje-color-border);border-radius:12px;background:var(--paje-color-surface);color:var(--paje-color-text)}
+.mime-dialog::backdrop{background:#0008}
+.mime-dialog form{display:grid;gap:10px}
+.mime-dialog label{display:grid;gap:5px}
+.mime-dialog .mime-actions{justify-content:flex-end}
