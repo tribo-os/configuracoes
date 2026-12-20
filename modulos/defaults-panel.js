@@ -1,105 +1,111 @@
-const api='/api/loja/apps/associacoes'
+import {fileAssociations,saveFileAssociation} from '/app/paje/js/services/FileAssociations.js'
+
 const labels={
- pt:'Aplicativos|Tipos MIME|Ícones|Navegador|Áudio|Vídeo|Imagens|Documentos|Modelos 3D|Automático|Nenhum aplicativo compatível instalado|Buscar extensão ou tipo MIME|Padrão|Preferência salva|Não foi possível salvar|Escolher ícone|Nenhum resultado|As escolhas por formato têm prioridade sobre a categoria.',
- en:'Applications|MIME types|Icons|Browser|Audio|Video|Images|Documents|3D models|Automatic|No compatible app installed|Search extension or MIME type|Default|Preference saved|Could not save|Choose icon|No results|Format choices take priority over categories.',
- es:'Aplicaciones|Tipos MIME|Iconos|Navegador|Audio|Vídeo|Imágenes|Documentos|Modelos 3D|Automático|No hay aplicaciones compatibles instaladas|Buscar extensión o tipo MIME|Predeterminado|Preferencia guardada|No se pudo guardar|Elegir icono|Sin resultados|Las preferencias por formato tienen prioridad sobre la categoría.'
+ pt:'Aplicativos|Formatos de arquivo|Navegador|Áudio|Vídeo|Imagens|Documentos|Modelos 3D|Automático|Nenhum aplicativo compatível instalado|Buscar formato ou extensão|Ícone padrão|Preferência salva|Não foi possível salvar|Nenhum resultado',
+ en:'Applications|File formats|Browser|Audio|Video|Images|Documents|3D models|Automatic|No compatible app installed|Search format or extension|Default icon|Preference saved|Could not save|No results',
+ es:'Aplicaciones|Formatos de archivo|Navegador|Audio|Vídeo|Imágenes|Documentos|Modelos 3D|Automático|No hay aplicaciones compatibles instaladas|Buscar formato o extensión|Icono predeterminado|Preferencia guardada|No se pudo guardar|Sin resultados'
 }
 const registryLabels={
- pt:['Adicionar tipo MIME','Tipo MIME','Extensões','Ex.: .abc, .xyz','Adicionar','Cancelar','Remover tipo MIME','Remover','O tipo e sua associação serão removidos.'],
- en:['Add MIME type','MIME type','Extensions','E.g. .abc, .xyz','Add','Cancel','Remove MIME type','Remove','The type and its association will be removed.'],
- es:['Añadir tipo MIME','Tipo MIME','Extensiones','Ej.: .abc, .xyz','Añadir','Cancelar','Eliminar tipo MIME','Eliminar','El tipo y su asociación se eliminarán.']
-}
-async function load(change){
- const response=await fetch(api,change?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(change)}:{cache:'no-store'})
- const data=await response.json().catch(()=>null)
- if(!response.ok||!data)throw Error(typeof data?.detail==='string'?data.detail:'HTTP '+response.status)
- return data
+ pt:['Adicionar formato','Editar','Remover','Restaurar','Extensões','Ex.: .abc, .xyz','Opções avançadas','Tipo MIME (opcional)','Ícone','Salvar','Cancelar','Remover formato?','Este formato deixará de abrir por duplo clique.','Desativado','Atualize o Saci pela Loja para editar formatos.'],
+ en:['Add format','Edit','Remove','Restore','Extensions','E.g. .abc, .xyz','Advanced options','MIME type (optional)','Icon','Save','Cancel','Remove format?','Double-click will stop opening files of this format.','Disabled','Update Saci from the Store to edit formats.'],
+ es:['Añadir formato','Editar','Eliminar','Restaurar','Extensiones','Ej.: .abc, .xyz','Opciones avanzadas','Tipo MIME (opcional)','Icono','Guardar','Cancelar','¿Eliminar formato?','Este formato dejará de abrirse con doble clic.','Desactivado','Actualiza Saci desde la Tienda para editar formatos.']
 }
 export async function mount(root,{locale,title,esc}){
- const t=(labels[locale]||labels.pt).split('|')
- const [addType,mimeLabel,extensionsLabel,example,add,cancel,removeType,remove,removeMessage]=registryLabels[locale]||registryLabels.pt
- let model=await load(), tab=0, expanded='', busy=false
+ const [appsTitle,formatsTitle,browser,audio,video,imageLabel,documents,models,automatic,noApp,searchLabel,defaultIcon,saved,failure,empty]=(labels[locale]||labels.pt).split('|')
+ const [add,edit,remove,restore,extensionsLabel,example,advanced,mimeLabel,iconLabel,saveLabel,cancel,removeTitle,removeMessage,disabled,updateSaci]=registryLabels[locale]||registryLabels.pt
+ let model=await fileAssociations(), tab=0, busy=false
  root.className='mime-settings'
  root.innerHTML='<h1>'+esc(title)+'</h1><nav></nav><div class="mime-tools"><input type="search" class="paje-input">'+
-  '<button type="button" class="paje-btn" data-add>'+esc(addType)+'</button></div>'+
+  '<button type="button" class="paje-btn" data-add>'+esc(add)+'</button></div>'+
   '<small role="status"></small><div class="panel"></div><dialog class="mime-dialog" aria-labelledby="mime-edit-title"></dialog>'
  const [nav,search,status,list,dialog]=root.querySelectorAll('nav,input,small,.panel,dialog')
  const addButton=root.querySelector('[data-add]')
- search.placeholder=t[11];search.setAttribute('aria-label',t[11])
- const image=name=>'<img width="32" height="32" alt="" src="/app/paje/icons/system/mimetypes/'+esc(name)+'.svg">'
+ search.placeholder=searchLabel;search.setAttribute('aria-label',searchLabel)
+ const icon=name=>'<img width="32" height="32" alt="" src="/app/paje/icons/system/mimetypes/'+esc(name||'mime-unknown')+'.svg">'
+ const extensionList=extensions=>extensions.map(extension=>'.'+extension).join(', ')
  function select(key,label){
-  const ids=model.choices[key], chosen=model.defaults[key]
-  const name=id=>esc(model.apps.find(a=>a.id===id)?.name||'')
-  const inherited=model.defaults[model.types[key]?.group]
-  const effective=model.types[key]?.handler||(ids.includes(inherited)?inherited:ids[0])
-  const auto=!ids.length?t[10]:t[9]+(model.types[key]||ids.length===1?' · '+name(effective):'')
-  return '<select class="paje-input" aria-label="'+esc(label)+'" data-key="'+esc(key)+'" '+(!ids.length?'disabled':'')+'><option value="">'+esc(auto)+'</option>'+ids.map(id=>'<option value="'+esc(id)+'" '+(chosen===id?'selected':'')+'>'+name(id)+'</option>').join('')+'</select>'
+  const ids=model.choices[key]||[], chosen=model.defaults[key]
+  const name=id=>model.apps.find(app=>app.id===id)?.name||''
+  const effective=model.types[key]?.handler||ids[0]
+  const auto=ids.length?[automatic,name(effective)].filter(Boolean).join(' · '):noApp
+  return '<select class="paje-input" aria-label="'+esc(label)+'" data-key="'+esc(key)+'" '+(!ids.length?'disabled':'')+'><option value="">'+esc(auto)+'</option>'+ids.map(id=>'<option value="'+esc(id)+'" '+(chosen===id?'selected':'')+'>'+esc(name(id))+'</option>').join('')+'</select>'
  }
  function render(){
   search.hidden=!tab
-  addButton.hidden=tab!==1
-  nav.innerHTML=t.slice(0,3).map((s,i)=>'<button class="paje-btn" data-tab="'+i+'" aria-pressed="'+(tab===i)+'">'+s+'</button>').join('')
+  addButton.hidden=!tab||!model.managed
+  nav.innerHTML=[appsTitle,formatsTitle].map((title,i)=>'<button class="paje-btn" data-tab="'+i+'" aria-pressed="'+(tab===i)+'">'+esc(title)+'</button>').join('')
   if(!tab){
-   list.innerHTML=['browser','audio','video','image','document','model'].map((key,i)=>'<div class="mime-row"><strong>'+t[i+3]+'</strong>'+select(key,t[i+3])+'</div>').join('')
+   list.innerHTML=[['browser',browser],['audio',audio],['video',video],['image',imageLabel],['document',documents],['model',models]].map(([key,label])=>'<div class="mime-row"><strong>'+esc(label)+'</strong>'+select(key,label)+'</div>').join('')
    return
   }
   const query=search.value.toLowerCase().trim().replace(/^\./,'')
-  const rows=Object.entries(model.types).filter(([k,v])=>(k+' '+v.extensions.join(' ')).includes(query))
-  list.innerHTML=(tab===1?'<p>'+t[17]+'</p>':'')+rows.map(([key,v])=>{
-   const button='<button class="paje-btn" data-expand="'+esc(key)+'" aria-expanded="'+(expanded===key)+'">'+t[15]+'</button>'
-   const icons=expanded===key?'<div class="mime-icons"><button data-icon="">'+t[12]+'</button>'+model.icons.map(icon=>'<button aria-label="'+esc(icon)+'" title="'+esc(icon)+'" data-icon="'+esc(icon)+'" aria-pressed="'+(v.icon===icon)+'">'+image(icon)+'</button>').join('')+'</div>':''
-   const controls='<div class="mime-actions">'+select(key,key)+(v.custom?'<button type="button" class="paje-btn" data-remove="'+esc(key)+'">'+esc(remove)+'</button>':'')+'</div>'
-   return '<div class="mime-row"><div>'+image(v.icon)+'<span><strong>'+esc(v.extensions.map(x=>'.'+x).join(' · '))+'</strong><small>'+esc(key)+'</small></span></div>'+(tab===1?controls:button)+'</div>'+icons
-  }).join('')+(!rows.length?t[16]:'')
+  const rows=Object.entries(model.types).filter(([key,item])=>(key+' '+[...item.extensions,...(item.baseExtensions||[])].join(' ')).includes(query))
+  list.innerHTML=(!model.managed?'<p>'+esc(updateSaci)+'</p>':'')+rows.map(([key,item])=>{
+   const active=item.extensions.length>0
+   const name=extensionList(active?item.extensions:item.baseExtensions||[])
+   const controls=model.managed&&item.baseExtensions?'<button type="button" class="paje-btn" data-edit="'+esc(key)+'">'+esc(edit)+'</button>'+
+    '<button type="button" class="paje-btn" '+(active?'data-remove':'data-restore')+'="'+esc(key)+'">'+esc(active?remove:restore)+'</button>':''
+   return '<div class="mime-row"><div>'+icon(item.icon)+'<span><strong>'+esc(name)+'</strong><small>'+esc(active?key:disabled)+'</small></span></div>'+
+    '<div class="mime-actions">'+(active?select(key,name):'')+controls+'</div></div>'
+  }).join('')+(!rows.length?esc(empty):'')
  }
- async function save(kind,key,value,extensions){
-
-  if(busy)return
+ async function save(change){
+  if(busy)return false
   busy=true;list.inert=true;status.textContent='…'
   try{
-   model=await load({kind,key,value,extensions})
-   expanded='';status.textContent=t[13]
+   model=await saveFileAssociation(change)
+   status.textContent=saved
    parent.postMessage({type:'tribo:associations-changed'},location.origin)
    return true
   }catch(error){
-   status.textContent=t[14]+' · '+error.message
+   status.textContent=failure+' · '+error.message
    const dialogError=dialog.querySelector('[role="alert"]')
    if(dialog.open&&dialogError)dialogError.textContent=error.message
    return false
   }
   finally{busy=false;list.inert=false;render()}
  }
- function editType(mime=''){
-  const removing=Boolean(mime)
-  dialog.innerHTML='<form><h2 id="mime-edit-title">'+esc(removing?removeType:addType)+'</h2>'+
-   (removing?'<p><strong>'+esc(mime)+'</strong></p><p>'+esc(removeMessage)+'</p>':
-    '<label>'+esc(mimeLabel)+'<input class="paje-input" name="mime" required maxlength="129" placeholder="application/x-exemplo"></label>'+
-    '<label>'+esc(extensionsLabel)+'<input class="paje-input" name="extensions" required maxlength="300" placeholder="'+esc(example)+'"></label>')+
-   '<p role="alert"></p><div class="mime-actions"><button type="button" class="paje-btn" data-cancel>'+esc(cancel)+'</button>'+
-   '<button class="paje-btn paje-btn-primary" type="submit">'+esc(removing?remove:add)+'</button></div></form>'
+ function editType(action,key=''){
+  const item=model.types[key], removing=action==='remove'
+  let selected=model.overrides[key]||''
+  dialog.innerHTML='<form><h2 id="mime-edit-title">'+esc(removing?removeTitle:item?edit:add)+'</h2>'+
+   (removing?'<p><strong>'+esc(extensionList(item.extensions))+'</strong></p><p>'+esc(removeMessage)+'</p>':
+    '<label>'+esc(extensionsLabel)+'<input class="paje-input" name="extensions" required maxlength="300" placeholder="'+esc(example)+'" value="'+esc(item?extensionList(item.extensions.length?item.extensions:item.baseExtensions):'')+'"></label>'+
+    (!item?'<details><summary>'+esc(advanced)+'</summary><label>'+esc(mimeLabel)+'<input class="paje-input" name="mime" maxlength="129"></label></details>':'')+
+    '<div class="mime-icons" role="group" aria-label="'+esc(iconLabel)+'"><button type="button" data-icon="">'+esc(defaultIcon)+'</button>'+
+    model.icons.map(name=>'<button type="button" title="'+esc(name.slice(5))+'" aria-label="'+esc(name.slice(5))+'" data-icon="'+esc(name)+'">'+icon(name)+'</button>').join('')+'</div>')+
+   '<small role="alert"></small><div class="mime-actions"><button type="button" class="paje-btn" data-cancel>'+esc(cancel)+'</button>'+
+   '<button class="paje-btn paje-btn-primary" type="submit">'+esc(removing?remove:saveLabel)+'</button></div></form>'
   const form=dialog.querySelector('form')
+  function showIcon(){
+   for(const button of form.querySelectorAll('[data-icon]'))button.setAttribute('aria-pressed',String(selected===button.dataset.icon))
+  }
+  showIcon()
+  form.onclick=event=>{
+   const button=event.target.closest('[data-icon]')
+   if(button){selected=button.dataset.icon;showIcon()}
+  }
   form.querySelector('[data-cancel]').onclick=()=>dialog.close()
   form.onsubmit=async event=>{
    event.preventDefault()
    const submit=form.querySelector('button[type="submit"]')
    submit.disabled=true
-   const extensions=removing?undefined:form.elements.extensions.value.split(/[\s,]+/).filter(Boolean)
-   if(await save('type',mime||form.elements.mime.value,removing?'remove':'add',extensions))dialog.close()
+   const extensions=removing?[]:form.elements.extensions.value.split(/[\s,]+/).filter(Boolean)
+   if(await save({kind:'type',key:key||form.elements.mime.value,value:action,extensions,icon:removing?null:selected}))dialog.close()
    submit.disabled=false
   }
   dialog.showModal()
  }
- root.onclick=e=>{
-  const d=e.target.closest('button')?.dataset
+ root.onclick=event=>{
+  const d=event.target.closest('button')?.dataset
   if(!d||busy)return
-  if('add' in d)return editType()
-  if('remove' in d)return editType(d.remove)
-  if('tab' in d){tab=Number(d.tab);expanded='';status.textContent=''}
-  if('expand' in d)expanded=expanded===d.expand?'':d.expand
-  if('icon' in d)return save('icons',expanded,d.icon)
-  render()
+  if('add' in d)return editType('add')
+  if('edit' in d)return editType('edit',d.edit)
+  if('remove' in d)return editType('remove',d.remove)
+  if('restore' in d)return save({kind:'type',key:d.restore,value:'restore'})
+  if('tab' in d){tab=Number(d.tab);status.textContent='';render()}
  }
- list.onchange=e=>save('defaults',e.target.dataset.key,e.target.value)
+ list.onchange=event=>save({kind:'defaults',key:event.target.dataset.key,value:event.target.value})
  search.oninput=render
  render()
 }

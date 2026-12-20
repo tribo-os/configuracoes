@@ -277,3 +277,5 @@ tribo-monitor{display:block;width:100%}
 .mime-dialog form{display:grid;gap:10px}
 .mime-dialog label{display:grid;gap:5px}
 .mime-dialog .mime-actions{justify-content:flex-end}
+.mime-dialog .mime-icons{max-height:160px;overflow:auto}
+.mime-dialog [role=alert]:empty{display:none}
