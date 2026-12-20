@@ -194,10 +194,11 @@ tribo-monitor{display:block;width:100%}
   #desktop-control .dock-settings-body {
     grid-template-columns:repeat(2,minmax(0,1fr));
     column-gap:var(--paje-space-5);
+    align-items:start;
   }
-  #desktop-control .dock-settings-body:has([data-styles]:not([hidden])) fieldset:last-child { grid-column:2; grid-row:3 / span 2 }
-  #desktop-control .dock-settings-body [data-styles] { grid-column:2; grid-row:1 / span 2 }
-  #desktop-control .dock-style-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #desktop-control .dock-settings-body :is([data-dock-preview],[data-styles],[data-custom-dock-box]) {
+    grid-column:1 / -1;
+  }
 }
 #desktop-control .dock-settings-segment:has([data-position]) button { flex:1 1 100px }
 #desktop-control .dock-settings-segment:has([data-position]) { container-type:inline-size }

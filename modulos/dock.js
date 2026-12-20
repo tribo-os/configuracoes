@@ -7,7 +7,7 @@ window.SettingsPreviewCatalog.push({
     "en": "Dock & top bar",
     "es": "Dock y barra superior"
   },
-  "description": "Concentrar o personalizador existente, sem reescrever seus estilos.",
+  "description": "Ajustar o Dock com prévia ao vivo, estilos próprios e animação de entrada.",
   "items": [
     "Posição, alinhamento e modo expandido",
     "Escala, estilos e agrupamento de ícones",
